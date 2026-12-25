@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UnitStatus {
+  not_started
+  completed
+}
+
+enum ItemType {
+  kana
+  vocab
+}
+
+enum CompetencyType {
+  visual_recognition
+  sound_recognition
+  recall
+  handwriting
+  reading
+  listening
+}
+
+enum MasteryStatus {
+  not_yet_mastered
+  developing
+  mastered
+}
+
+enum RomajiStage {
+  newly_introduced
+  familiarization
+  provisional
+  independent
+  maintenance
+}
+
+enum EvidenceSource {
+  learn_checkpoint
+  practice
+}
+
+enum SupportLevel {
+  none
+  hint
+  romaji
+  tracing
+  copying
+}
+
+enum ErrorPatternStatus {
+  incidental
+  recurring
+  improving
+  resolved
+}
+
+model UnitProgress {
+  unitId           String     @id @map("unit_id")
+  status           UnitStatus @default(not_started)
+  completionCount  Int        @default(0) @map("completion_count")
+  firstCompletedAt DateTime?  @map("first_completed_at")
+  lastCompletedAt  DateTime?  @map("last_completed_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  @@map("unit_progress")
+}
+
+model CompetencyState {
+  id                 String         @id
+  itemId             String         @map("item_id")
+  itemType           ItemType       @map("item_type")
+  competency         CompetencyType
+  masteryStatus      MasteryStatus  @default(not_yet_mastered) @map("mastery_status")
+  romajiStage        RomajiStage    @default(newly_introduced) @map("romaji_stage")
+  accuracyScore      Float          @default(0) @map("accuracy_score")
+  consistencyScore   Float          @default(0) @map("consistency_score")
+  independenceScore  Float          @default(0) @map("independence_score")
+  retentionScore     Float          @default(0) @map("retention_score")
+  transferScore      Float          @default(0) @map("transfer_score")
+  stabilityDays      Float          @default(1) @map("stability_days")
+  totalAttempts      Int            @default(0) @map("total_attempts")
+  consecutiveCorrect Int            @default(0) @map("consecutive_correct")
+  nextReviewAt       DateTime?      @map("next_review_at")
+  lastPracticedAt    DateTime?      @map("last_practiced_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+
+  @@unique([itemId, competency])
+  @@index([nextReviewAt])
+  @@index([masteryStatus])
+  @@map("competency_states")
+}
+
+model EvidenceLog {
+  id             String         @id @default(uuid())
+  source         EvidenceSource
+  sessionId      String         @map("session_id")
+  unitId         String?        @map("unit_id")
+  itemId         String         @map("item_id")
+  competency     CompetencyType
+  activityType   String         @map("activity_type")
+  isCorrect      Boolean        @map("is_correct")
+  supportLevel   SupportLevel   @default(none) @map("support_level")
+  expectedAnswer String?        @map("expected_answer")
+  givenAnswer    String?        @map("given_answer")
+  responseTimeMs Int?           @map("response_time_ms")
+  metadata       Json?
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  @@index([itemId, competency, createdAt])
+  @@index([sessionId])
+  @@map("evidence_logs")
+}
+
+model MasteryTransition {
+  id         String         @id @default(uuid())
+  itemId     String         @map("item_id")
+  competency CompetencyType
+  fromStatus MasteryStatus  @map("from_status")
+  toStatus   MasteryStatus  @map("to_status")
+  reason     String
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([itemId, competency])
+  @@map("mastery_transitions")
+}
+
+model ErrorPattern {
+  id                 String             @id
+  itemId             String             @map("item_id")
+  competency         CompetencyType
+  errorType          String             @map("error_type")
+  confusedWithItemId String?            @map("confused_with_item_id")
+  totalOccurrences   Int                @default(1) @map("total_occurrences")
+  recentOccurrences  Int                @default(1) @map("recent_occurrences")
+  resolvedStreak     Int                @default(0) @map("resolved_streak")
+  status             ErrorPatternStatus @default(incidental)
+  firstSeenAt        DateTime           @default(now()) @map("first_seen_at")
+  lastSeenAt         DateTime           @default(now()) @map("last_seen_at")
+
+  @@index([status, recentOccurrences])
+  @@index([itemId, competency])
+  @@map("error_patterns")
+}
+
+model DailyActivity {
+  activityDate           DateTime @id @db.Date @map("activity_date")
+  learnUnitsCompleted    Int      @default(0) @map("learn_units_completed")
+  practiceItemsCompleted Int      @default(0) @map("practice_items_completed")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  @@map("daily_activity")
+}
+
+model AuthSession {
+  id        String    @id
+  tokenHash String    @unique @map("token_hash")
+  createdAt DateTime  @default(now()) @map("created_at")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+model AuthRateLimit {
+  key           String    @id
+  failedCount   Int       @default(0) @map("failed_count")
+  windowStartAt DateTime  @default(now()) @map("window_start_at")
+  lockedUntil   DateTime? @map("locked_until")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([lockedUntil])
+  @@map("auth_rate_limits")
+}
