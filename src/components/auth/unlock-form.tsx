@@ -40,10 +40,15 @@ export function UnlockForm({ nextPath }: UnlockFormProps) {
     setSubmitting(true);
 
     try {
+      const timeoutSignal =
+        typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+          ? AbortSignal.timeout(15_000)
+          : undefined;
       const response = await fetch("/api/auth/unlock", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ passcode: effectivePasscode }),
+        signal: timeoutSignal,
       });
 
       const payload = (await response.json().catch(() => ({}))) as {

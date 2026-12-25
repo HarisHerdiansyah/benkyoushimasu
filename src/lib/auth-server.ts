@@ -1,4 +1,5 @@
 import { randomBytes, scrypt as nodeScrypt, timingSafeEqual } from "node:crypto";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
@@ -16,7 +17,7 @@ import {
   type SessionVerificationResult,
   verifySessionTokenWithStore,
 } from "@/lib/auth-store";
-import { getPrisma } from "@/lib/prisma";
+import { getPrisma, logSafeServerError } from "@/lib/prisma";
 
 export { type SessionVerificationResult, verifySessionTokenWithStore };
 
@@ -227,7 +228,8 @@ export async function checkUnlockRateLimit(
     }
 
     return { allowed: true };
-  } catch {
+  } catch (error) {
+    logSafeServerError("auth-server/checkUnlockRateLimit", error);
     if (process.env.NODE_ENV === "production") {
       return { allowed: false, retryAfterSeconds: 60, dbError: true };
     }
@@ -286,56 +288,68 @@ export async function recordUnlockFailure(
 
   try {
     const prisma = getPrisma();
+    const nowIso = now.toISOString();
+    const windowCutoffIso = new Date(
+      nowMs - RATE_LIMIT_WINDOW_MS,
+    ).toISOString();
+    const lockUntilIso = new Date(nowMs + LOCKOUT_DURATION_MS).toISOString();
     const targets: readonly { key: string; maxFailures: number }[] = [
       { key: ipKey, maxFailures: MAX_IP_FAILURES },
       { key: GLOBAL_RATE_LIMIT_KEY, maxFailures: MAX_GLOBAL_FAILURES },
     ];
 
-    let maxLockMs = 0;
+    let maxRetryAfterSec = 0;
+    let anyLocked = false;
     for (const target of targets) {
-      const existing = await prisma.authRateLimit.findUnique({
-        where: { key: target.key },
-      });
+      const initialLockIso = target.maxFailures <= 1 ? lockUntilIso : null;
+      const rows = await prisma.$queryRaw<
+        { isLocked: boolean; retryAfterSeconds: number }[]
+      >`
+        INSERT INTO "auth_rate_limits" ("key", "failed_count", "window_start_at", "locked_until", "updated_at")
+        VALUES (${target.key}, 1, ${nowIso}::timestamp, ${initialLockIso}::timestamp, ${nowIso}::timestamp)
+        ON CONFLICT ("key") DO UPDATE SET
+          "failed_count" = CASE
+            WHEN "auth_rate_limits"."window_start_at" < ${windowCutoffIso}::timestamp THEN 1
+            ELSE "auth_rate_limits"."failed_count" + 1
+          END,
+          "window_start_at" = CASE
+            WHEN "auth_rate_limits"."window_start_at" < ${windowCutoffIso}::timestamp THEN ${nowIso}::timestamp
+            ELSE "auth_rate_limits"."window_start_at"
+          END,
+          "locked_until" = CASE
+            WHEN (
+              CASE
+                WHEN "auth_rate_limits"."window_start_at" < ${windowCutoffIso}::timestamp THEN 1
+                ELSE "auth_rate_limits"."failed_count" + 1
+              END
+            ) >= ${target.maxFailures} THEN ${lockUntilIso}::timestamp
+            ELSE NULL
+          END,
+          "updated_at" = ${nowIso}::timestamp
+        RETURNING
+          "locked_until" IS NOT NULL AND "locked_until" > ${nowIso}::timestamp AS "isLocked",
+          GREATEST(0, CEIL(EXTRACT(EPOCH FROM (COALESCE("locked_until", ${nowIso}::timestamp) - ${nowIso}::timestamp))))::int AS "retryAfterSeconds"
+      `;
 
-      const windowExpired =
-        !existing ||
-        nowMs - existing.windowStartAt.getTime() > RATE_LIMIT_WINDOW_MS;
-      const nextCount = windowExpired ? 1 : existing.failedCount + 1;
-      const nextWindowStart = windowExpired ? now : existing.windowStartAt;
-      const nextLockedUntil =
-        nextCount >= target.maxFailures
-          ? new Date(nowMs + LOCKOUT_DURATION_MS)
-          : null;
-
-      await prisma.authRateLimit.upsert({
-        where: { key: target.key },
-        create: {
-          key: target.key,
-          failedCount: nextCount,
-          windowStartAt: nextWindowStart,
-          lockedUntil: nextLockedUntil,
-        },
-        update: {
-          failedCount: nextCount,
-          windowStartAt: nextWindowStart,
-          lockedUntil: nextLockedUntil,
-        },
-      });
-
-      if (nextLockedUntil && nextLockedUntil.getTime() > maxLockMs) {
-        maxLockMs = nextLockedUntil.getTime();
+      const row = rows[0];
+      if (row?.isLocked) {
+        anyLocked = true;
+        if (row.retryAfterSeconds > maxRetryAfterSec) {
+          maxRetryAfterSec = row.retryAfterSeconds;
+        }
       }
     }
 
-    if (maxLockMs > nowMs) {
+    if (anyLocked) {
       return {
         locked: true,
-        retryAfterSeconds: Math.max(1, Math.ceil((maxLockMs - nowMs) / 1000)),
+        retryAfterSeconds: Math.max(1, maxRetryAfterSec),
       };
     }
 
     return { locked: false };
-  } catch {
+  } catch (error) {
+    logSafeServerError("auth-server/recordUnlockFailure", error);
     return { locked: false };
   }
 }
@@ -352,8 +366,8 @@ export async function clearUnlockFailures(request: Request): Promise<void> {
     await prisma.authRateLimit.deleteMany({
       where: { key: ipKey },
     });
-  } catch {
-    // Non-fatal cleanup error
+  } catch (error) {
+    logSafeServerError("auth-server/clearUnlockFailures", error);
   }
 }
 
@@ -425,16 +439,18 @@ export async function revokeSessionByToken(
         revokedAt: new Date(),
       },
     });
-  } catch {
-    // Do not crash lock flow if DB is unreachable
+  } catch (error) {
+    logSafeServerError("auth-server/revokeSessionByToken", error);
   }
 }
 
-export async function verifyCurrentRequestSession(): Promise<SessionVerificationResult> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  return verifySessionTokenWithStore(token);
-}
+export const verifyCurrentRequestSession = cache(
+  async (): Promise<SessionVerificationResult> => {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    return verifySessionTokenWithStore(token);
+  },
+);
 
 export async function requireAuthenticatedApi(
   request: Request,

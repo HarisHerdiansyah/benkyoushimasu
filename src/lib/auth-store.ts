@@ -4,7 +4,7 @@ import {
   sha256Hex,
   verifySignedSessionToken,
 } from "@/lib/auth";
-import { getPrisma } from "@/lib/prisma";
+import { getPrisma, logSafeServerError } from "@/lib/prisma";
 
 export type SessionVerificationResult =
   | { authenticated: true; bypassed: true }
@@ -76,7 +76,8 @@ export async function verifySessionTokenWithStore(
     }
 
     return { authenticated: true, sessionId: verified.sessionId };
-  } catch {
+  } catch (error) {
+    logSafeServerError("auth-store/verify", error);
     return {
       authenticated: false,
       status: 503,

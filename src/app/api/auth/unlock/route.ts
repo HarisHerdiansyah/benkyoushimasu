@@ -9,6 +9,7 @@ import {
   recordUnlockFailure,
   verifyPasscodeAgainstEnv,
 } from "@/lib/auth-server";
+import { logSafeServerError } from "@/lib/prisma";
 
 const MAX_PASSCODE_LENGTH = 256;
 
@@ -108,7 +109,8 @@ export async function POST(request: Request) {
       buildSessionCookieOptions(),
     );
     return response;
-  } catch {
+  } catch (error) {
+    logSafeServerError("api/auth/unlock", error);
     return NextResponse.json(
       {
         ok: false,

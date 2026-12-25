@@ -12,6 +12,7 @@ const TABLES = [
   "daily_activity",
   "auth_sessions",
   "auth_rate_limits",
+  "learn_checkpoint_commits",
 ];
 
 async function main() {

@@ -5,7 +5,7 @@ import type {
   MaterialId,
 } from "@/content/types";
 import type { MasteryStatus } from "@/domain/mastery/checkpoint-evaluator";
-import { getPrisma } from "@/lib/prisma";
+import { getPrisma, logSafeServerError } from "@/lib/prisma";
 
 export interface CompetencyDetailItem {
   id: string;
@@ -147,6 +147,100 @@ function buildPracticeHref(
   return "/latihan";
 }
 
+export interface FoundationOverviewRowsInput {
+  completedUnits: readonly { unitId: string }[];
+  competencyRows: readonly {
+    id: string;
+    itemId: string;
+    competency: string;
+    masteryStatus: string;
+    accuracyScore: number;
+    totalAttempts: number;
+    nextReviewAt: Date | null;
+  }[];
+  activeErrorCount: number;
+  activeDaysCount: number;
+  now: Date;
+}
+
+export function buildFoundationOverviewFromRows(
+  input: FoundationOverviewRowsInput,
+): FoundationOverview {
+  const { completedUnits, competencyRows, activeErrorCount, activeDaysCount, now } =
+    input;
+  const competencyCounts = {
+    mastered: 0,
+    developing: 0,
+    notYetMastered: 0,
+  };
+
+  const competencyDetails: CompetencyDetailItem[] = competencyRows
+    .map((row) => {
+      if (row.masteryStatus === "mastered") {
+        competencyCounts.mastered += 1;
+      } else if (row.masteryStatus === "developing") {
+        competencyCounts.developing += 1;
+      } else {
+        competencyCounts.notYetMastered += 1;
+      }
+
+      const learningItem = getLearningItemById(row.itemId);
+      const competency = row.competency as CompetencyType;
+      const masteryStatus = row.masteryStatus as MasteryStatus;
+
+      return {
+        id: row.id,
+        itemId: row.itemId,
+        char: learningItem?.displayText ?? row.itemId,
+        romaji: learningItem?.romaji ?? "",
+        category: learningItem?.category ?? null,
+        competency,
+        competencyLabel: COMPETENCY_LABELS[competency] ?? competency,
+        masteryStatus,
+        statusLabel: STATUS_LABELS[masteryStatus] ?? masteryStatus,
+        accuracyPercent: Math.round(
+          Math.min(1, Math.max(0, row.accuracyScore)) * 100,
+        ),
+        totalAttempts: row.totalAttempts,
+        nextReviewLabel: formatNextReviewLabel(row.nextReviewAt, now),
+        guidanceId: buildGuidanceText(competency, masteryStatus),
+        practiceHref: buildPracticeHref(row.itemId, competency, masteryStatus),
+      };
+    })
+    .sort((a, b) => {
+      const statusDiff =
+        STATUS_ORDER[a.masteryStatus] - STATUS_ORDER[b.masteryStatus];
+      if (statusDiff !== 0) return statusDiff;
+      if (a.accuracyPercent !== b.accuracyPercent) {
+        return a.accuracyPercent - b.accuracyPercent;
+      }
+      return a.char.localeCompare(b.char, "ja");
+    });
+
+  const completedCountsByMaterial: Record<MaterialId, number> = {
+    hiragana: 0,
+    katakana: 0,
+    vocabulary: 0,
+  };
+  for (const unit of completedUnits) {
+    const def = getUnitById(unit.unitId);
+    if (def) {
+      completedCountsByMaterial[def.materialId] += 1;
+    }
+  }
+
+  return {
+    dbConnected: true,
+    dbStatusMessage: null,
+    completedUnitIds: completedUnits.map((unit) => unit.unitId),
+    completedCountsByMaterial,
+    competencyCounts,
+    competencyDetails,
+    activeErrorCount,
+    activeDaysCount,
+  };
+}
+
 export async function getFoundationOverview(): Promise<FoundationOverview> {
   const emptyOverview: FoundationOverview = {
     dbConnected: false,
@@ -207,78 +301,15 @@ export async function getFoundationOverview(): Promise<FoundationOverview> {
       prisma.dailyActivity.count(),
     ]);
 
-    const competencyCounts = {
-      mastered: 0,
-      developing: 0,
-      notYetMastered: 0,
-    };
-
-    const competencyDetails: CompetencyDetailItem[] = competencyRows
-      .map((row) => {
-        if (row.masteryStatus === "mastered") {
-          competencyCounts.mastered += 1;
-        } else if (row.masteryStatus === "developing") {
-          competencyCounts.developing += 1;
-        } else {
-          competencyCounts.notYetMastered += 1;
-        }
-
-        const learningItem = getLearningItemById(row.itemId);
-        const competency = row.competency as CompetencyType;
-        const masteryStatus = row.masteryStatus as MasteryStatus;
-
-        return {
-          id: row.id,
-          itemId: row.itemId,
-          char: learningItem?.displayText ?? row.itemId,
-          romaji: learningItem?.romaji ?? "",
-          category: learningItem?.category ?? null,
-          competency,
-          competencyLabel: COMPETENCY_LABELS[competency] ?? competency,
-          masteryStatus,
-          statusLabel: STATUS_LABELS[masteryStatus] ?? masteryStatus,
-          accuracyPercent: Math.round(
-            Math.min(1, Math.max(0, row.accuracyScore)) * 100,
-          ),
-          totalAttempts: row.totalAttempts,
-          nextReviewLabel: formatNextReviewLabel(row.nextReviewAt, now),
-          guidanceId: buildGuidanceText(competency, masteryStatus),
-          practiceHref: buildPracticeHref(row.itemId, competency, masteryStatus),
-        };
-      })
-      .sort((a, b) => {
-        const statusDiff =
-          STATUS_ORDER[a.masteryStatus] - STATUS_ORDER[b.masteryStatus];
-        if (statusDiff !== 0) return statusDiff;
-        if (a.accuracyPercent !== b.accuracyPercent) {
-          return a.accuracyPercent - b.accuracyPercent;
-        }
-        return a.char.localeCompare(b.char, "ja");
-      });
-
-    const completedCountsByMaterial: Record<MaterialId, number> = {
-      hiragana: 0,
-      katakana: 0,
-      vocabulary: 0,
-    };
-    for (const unit of completedUnits) {
-      const def = getUnitById(unit.unitId);
-      if (def) {
-        completedCountsByMaterial[def.materialId] += 1;
-      }
-    }
-
-    return {
-      dbConnected: true,
-      dbStatusMessage: null,
-      completedUnitIds: completedUnits.map((unit) => unit.unitId),
-      completedCountsByMaterial,
-      competencyCounts,
-      competencyDetails,
+    return buildFoundationOverviewFromRows({
+      completedUnits,
+      competencyRows,
       activeErrorCount,
       activeDaysCount,
-    };
-  } catch {
+      now,
+    });
+  } catch (error) {
+    logSafeServerError("db/overview/getFoundationOverview", error);
     return {
       ...emptyOverview,
       dbStatusMessage:

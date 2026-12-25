@@ -114,6 +114,8 @@ model EvidenceLog {
 
   @@index([itemId, competency, createdAt])
   @@index([sessionId])
+  @@index([createdAt])
+  @@index([source, supportLevel, isCorrect])
   @@map("evidence_logs")
 }
 
@@ -178,4 +180,18 @@ model AuthRateLimit {
 
   @@index([lockedUntil])
   @@map("auth_rate_limits")
+}
+
+model LearnCheckpointCommit {
+  sessionId        String   @id @map("session_id")
+  unitId           String   @map("unit_id")
+  completionCount  Int      @map("completion_count")
+  totalAnswered    Int      @map("total_answered")
+  correctCount     Int      @map("correct_count")
+  accuracyPercent  Int      @map("accuracy_percent")
+  transitionsCount Int      @map("transitions_count")
+  committedAt      DateTime @default(now()) @map("committed_at")
+
+  @@index([unitId, committedAt])
+  @@map("learn_checkpoint_commits")
 }

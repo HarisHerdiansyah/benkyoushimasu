@@ -7,6 +7,7 @@ import type {
   SupportLevel,
 } from "@/domain/mastery/checkpoint-evaluator";
 import { requireAuthenticatedApi } from "@/lib/auth-server";
+import { logSafeServerError } from "@/lib/prisma";
 
 const MAX_ID_LENGTH = 128;
 const MAX_ANSWER_LENGTH = 256;
@@ -169,7 +170,8 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ ok: true, result });
-  } catch {
+  } catch (error) {
+    logSafeServerError("api/practice/evidence", error);
     return NextResponse.json(
       {
         ok: false,

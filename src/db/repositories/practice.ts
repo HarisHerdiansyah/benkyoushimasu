@@ -21,13 +21,18 @@ import {
   buildStarterPracticeRecommendations,
 } from "@/domain/recommendations/practice-recommender";
 import {
-  classifyReviewBacklog,
   type ActiveErrorSummary,
   type ReviewBacklogReport,
 } from "@/domain/review/scheduler";
 import { buildRomajiStageMap } from "@/domain/scaffolding/progressive-romaji";
 import type { PriorCompetencySnapshot } from "@/domain/session/types";
-import { getPrisma } from "@/lib/prisma";
+import { getPrisma, logSafeServerError } from "@/lib/prisma";
+import {
+  buildBacklogReportFromRows,
+  buildErrorSummariesAndCounts,
+  EMPTY_BACKLOG_REPORT,
+  toUtcDayStart,
+} from "@/db/repositories/shared";
 
 export interface PracticeHubState {
   dbConnected: boolean;
@@ -47,17 +52,6 @@ export interface PracticeHubState {
   errorCountByKey: Record<string, number>;
   backlogReport: ReviewBacklogReport;
 }
-
-const EMPTY_BACKLOG: ReviewBacklogReport = {
-  level: "low",
-  dueCount: 0,
-  urgentCount: 0,
-  recommendedRecallCount: 4,
-  shouldPauseNewLearningSuggestion: false,
-  guidanceId:
-    "Beban pengulangan ringan. Anda dapat melanjutkan materi baru dengan nyaman.",
-  topDueItems: [],
-};
 
 function collectLearnedItems(completedUnitIds: readonly string[]): {
   learnedItemIds: string[];
@@ -113,24 +107,20 @@ export async function getPracticeHubState(): Promise<PracticeHubState> {
       recommendations: buildStarterPracticeRecommendations(0),
       activeErrors: [],
       errorCountByKey: {},
-      backlogReport: EMPTY_BACKLOG,
+      backlogReport: EMPTY_BACKLOG_REPORT,
     };
   }
 
   try {
     const prisma = getPrisma();
     const now = new Date();
-    const todayUtc = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-    );
+    const todayUtc = toUtcDayStart(now);
 
     const [
       completedUnits,
       competencies,
       errorPatterns,
-      totalPracticeCount,
-      nonTracingTotal,
-      nonTracingCorrect,
+      practiceStats,
       todayActivity,
     ] = await Promise.all([
       prisma.unitProgress.findMany({
@@ -153,25 +143,39 @@ export async function getPracticeHubState(): Promise<PracticeHubState> {
       prisma.errorPattern.findMany({
         where: { status: { in: ["incidental", "recurring", "improving"] } },
         orderBy: { recentOccurrences: "desc" },
-      }),
-      prisma.evidenceLog.count({
-        where: { source: "practice" },
-      }),
-      prisma.evidenceLog.count({
-        where: { source: "practice", supportLevel: { not: "tracing" } },
-      }),
-      prisma.evidenceLog.count({
-        where: {
-          source: "practice",
-          supportLevel: { not: "tracing" },
-          isCorrect: true,
+        select: {
+          itemId: true,
+          competency: true,
+          status: true,
+          recentOccurrences: true,
+          confusedWithItemId: true,
+          errorType: true,
         },
+      }),
+      prisma.evidenceLog.groupBy({
+        by: ["supportLevel", "isCorrect"],
+        where: { source: "practice" },
+        _count: { _all: true },
       }),
       prisma.dailyActivity.findUnique({
         where: { activityDate: todayUtc },
         select: { practiceItemsCompleted: true },
       }),
     ]);
+
+    let totalPracticeCount = 0;
+    let nonTracingTotal = 0;
+    let nonTracingCorrect = 0;
+    for (const bucket of practiceStats) {
+      const count = bucket._count._all;
+      totalPracticeCount += count;
+      if (bucket.supportLevel !== "tracing") {
+        nonTracingTotal += count;
+        if (bucket.isCorrect) {
+          nonTracingCorrect += count;
+        }
+      }
+    }
 
     const completedUnitIds = completedUnits.map((unit) => unit.unitId);
     const { learnedItemIds, learnedCountsByMaterial } =
@@ -190,20 +194,8 @@ export async function getPracticeHubState(): Promise<PracticeHubState> {
       activeCompetenciesCount: competencies.length,
     };
 
-    const activeErrors: ActiveErrorSummary[] = errorPatterns.map((row) => ({
-      itemId: row.itemId,
-      competency: row.competency,
-      status: row.status,
-      recentOccurrences: row.recentOccurrences,
-      confusedWithItemId: row.confusedWithItemId,
-      errorType: row.errorType,
-    }));
-
-    const errorCountByKey: Record<string, number> = {};
-    for (const row of errorPatterns) {
-      const key = `${row.itemId}:${row.competency}`;
-      errorCountByKey[key] = (errorCountByKey[key] ?? 0) + row.recentOccurrences;
-    }
+    const { activeErrors, errorCountByKey } =
+      buildErrorSummariesAndCounts(errorPatterns);
 
     const competencySnapshots: PriorCompetencySnapshot[] = competencies.map(
       (row) => ({
@@ -221,19 +213,8 @@ export async function getPracticeHubState(): Promise<PracticeHubState> {
 
     const romajiStageByKanaId = buildRomajiStageMap(competencySnapshots);
 
-    const backlogReport = classifyReviewBacklog(
-      competencies.map((row) => ({
-        itemId: row.itemId,
-        competency: row.competency,
-        masteryStatus: row.masteryStatus,
-        romajiStage: row.romajiStage,
-        accuracyScore: row.accuracyScore,
-        stabilityDays: row.stabilityDays,
-        nextReviewAt: row.nextReviewAt ? row.nextReviewAt.toISOString() : null,
-        lastPracticedAt: row.lastPracticedAt
-          ? row.lastPracticedAt.toISOString()
-          : null,
-      })),
+    const backlogReport = buildBacklogReportFromRows(
+      competencies,
       activeErrors,
       now,
     );
@@ -260,7 +241,8 @@ export async function getPracticeHubState(): Promise<PracticeHubState> {
       errorCountByKey,
       backlogReport,
     };
-  } catch {
+  } catch (error) {
+    logSafeServerError("db/practice/getPracticeHubState", error);
     return {
       dbConnected: false,
       dbStatusMessage:
@@ -274,7 +256,7 @@ export async function getPracticeHubState(): Promise<PracticeHubState> {
       recommendations: buildStarterPracticeRecommendations(0),
       activeErrors: [],
       errorCountByKey: {},
-      backlogReport: EMPTY_BACKLOG,
+      backlogReport: EMPTY_BACKLOG_REPORT,
     };
   }
 }
@@ -329,13 +311,12 @@ export async function commitPracticeEvidence(
   }
 
   const now = input.now ?? new Date();
-  const activityDate = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  );
+  const activityDate = toUtcDayStart(now);
   const tracingOnly = input.supportLevel === "tracing";
   const prisma = getPrisma();
 
-  return prisma.$transaction(async (tx) => {
+  return prisma.$transaction(
+    async (tx) => {
     await tx.evidenceLog.create({
       data: {
         source: "practice",
@@ -360,25 +341,24 @@ export async function commitPracticeEvidence(
 
     if (!tracingOnly) {
       const id = `${input.itemId}:${input.competency}`;
-      const [existingRow, distinctActivities, recurringCount] =
-        await Promise.all([
-          tx.competencyState.findUnique({ where: { id } }),
-          tx.evidenceLog.findMany({
-            where: {
-              itemId: input.itemId,
-              competency: input.competency,
-            },
-            distinct: ["activityType"],
-            select: { activityType: true },
-          }),
-          tx.errorPattern.count({
-            where: {
-              itemId: input.itemId,
-              competency: input.competency,
-              status: "recurring",
-            },
-          }),
-        ]);
+      const existingRow = await tx.competencyState.findUnique({
+        where: { id },
+      });
+      const distinctActivities = await tx.evidenceLog.findMany({
+        where: {
+          itemId: input.itemId,
+          competency: input.competency,
+        },
+        distinct: ["activityType"],
+        select: { activityType: true },
+      });
+      const recurringCount = await tx.errorPattern.count({
+        where: {
+          itemId: input.itemId,
+          competency: input.competency,
+          status: "recurring",
+        },
+      });
 
       const currentState: ExistingCompetencyState | null = existingRow
         ? {
@@ -534,5 +514,7 @@ export async function commitPracticeEvidence(
       masteryStatus,
       transitioned,
     };
-  });
+    },
+    { maxWait: 10_000, timeout: 25_000 },
+  );
 }

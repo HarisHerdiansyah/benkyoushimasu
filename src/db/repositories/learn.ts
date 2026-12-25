@@ -14,7 +14,6 @@ import {
   type UnitReadinessResult,
 } from "@/domain/readiness/evaluator";
 import {
-  classifyReviewBacklog,
   type ActiveErrorSummary,
   type ReviewBacklogReport,
 } from "@/domain/review/scheduler";
@@ -26,7 +25,14 @@ import type {
   PriorCompetencySnapshot,
   StagedEvidence,
 } from "@/domain/session/types";
-import { getPrisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
+import { getPrisma, logSafeServerError } from "@/lib/prisma";
+import {
+  buildBacklogReportFromRows,
+  buildErrorSummariesAndCounts,
+  EMPTY_BACKLOG_REPORT,
+  toUtcDayStart,
+} from "@/db/repositories/shared";
 
 export interface LearnPathState {
   dbConnected: boolean;
@@ -37,17 +43,6 @@ export interface LearnPathState {
   errorCountByKey: Record<string, number>;
   backlogReport: ReviewBacklogReport;
 }
-
-const EMPTY_BACKLOG_REPORT: ReviewBacklogReport = {
-  level: "low",
-  dueCount: 0,
-  urgentCount: 0,
-  recommendedRecallCount: 4,
-  shouldPauseNewLearningSuggestion: false,
-  guidanceId:
-    "Beban pengulangan ringan. Anda dapat melanjutkan materi baru dengan nyaman.",
-  topDueItems: [],
-};
 
 export async function getLearnPathState(): Promise<LearnPathState> {
   const emptyState: LearnPathState = {
@@ -101,34 +96,11 @@ export async function getLearnPathState(): Promise<LearnPathState> {
       }),
     ]);
 
-    const activeErrors: ActiveErrorSummary[] = errorRows.map((row) => ({
-      itemId: row.itemId,
-      competency: row.competency,
-      status: row.status,
-      recentOccurrences: row.recentOccurrences,
-      confusedWithItemId: row.confusedWithItemId,
-      errorType: row.errorType,
-    }));
+    const { activeErrors, errorCountByKey } =
+      buildErrorSummariesAndCounts(errorRows);
 
-    const errorCountByKey: Record<string, number> = {};
-    for (const row of errorRows) {
-      const key = `${row.itemId}:${row.competency}`;
-      errorCountByKey[key] = (errorCountByKey[key] ?? 0) + row.recentOccurrences;
-    }
-
-    const backlogReport = classifyReviewBacklog(
-      competencies.map((row) => ({
-        itemId: row.itemId,
-        competency: row.competency,
-        masteryStatus: row.masteryStatus,
-        romajiStage: row.romajiStage,
-        accuracyScore: row.accuracyScore,
-        stabilityDays: row.stabilityDays,
-        nextReviewAt: row.nextReviewAt ? row.nextReviewAt.toISOString() : null,
-        lastPracticedAt: row.lastPracticedAt
-          ? row.lastPracticedAt.toISOString()
-          : null,
-      })),
+    const backlogReport = buildBacklogReportFromRows(
+      competencies,
       activeErrors,
       now,
     );
@@ -152,7 +124,8 @@ export async function getLearnPathState(): Promise<LearnPathState> {
       errorCountByKey,
       backlogReport,
     };
-  } catch {
+  } catch (error) {
+    logSafeServerError("db/learn/getLearnPathState", error);
     return {
       ...emptyState,
       dbStatusMessage:
@@ -255,248 +228,399 @@ export async function commitLearnCheckpoint(
   }
 
   const now = input.now ?? new Date();
-  const activityDate = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  );
+  const activityDate = toUtcDayStart(now);
 
   const prisma = getPrisma();
 
-  return prisma.$transaction(async (tx) => {
-    // 1. Upsert unit progress atomically
-    const unitProgress = await tx.unitProgress.upsert({
-      where: { unitId: input.unitId },
-      create: {
-        unitId: input.unitId,
-        status: "completed",
-        completionCount: 1,
-        firstCompletedAt: now,
-        lastCompletedAt: now,
-      },
-      update: {
-        status: "completed",
-        completionCount: { increment: 1 },
-        lastCompletedAt: now,
-      },
-    });
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        // 0. Idempotency check per sessionId
+        const existingCommit = await tx.learnCheckpointCommit.findUnique({
+          where: { sessionId: input.sessionId },
+        });
+        if (existingCommit) {
+          return {
+            unitId: existingCommit.unitId,
+            completionCount: existingCommit.completionCount,
+            totalAnswered: existingCommit.totalAnswered,
+            correctCount: existingCommit.correctCount,
+            accuracyPercent: existingCommit.accuracyPercent,
+            transitionsCount: existingCommit.transitionsCount,
+          };
+        }
 
-    // 2. Insert all confirmed evidence logs
-    if (input.evidences.length > 0) {
-      await tx.evidenceLog.createMany({
-        data: input.evidences.map((ev) => ({
-          source: "learn_checkpoint",
-          sessionId: input.sessionId,
+        // 1. Upsert unit progress atomically
+      const unitProgress = await tx.unitProgress.upsert({
+        where: { unitId: input.unitId },
+        create: {
           unitId: input.unitId,
-          itemId: ev.itemId,
-          competency: ev.competency,
-          activityType: ev.activityType,
-          isCorrect: ev.isCorrect,
-          supportLevel: ev.supportLevel,
-          expectedAnswer: ev.expectedAnswer,
-          givenAnswer: ev.givenAnswer,
-          responseTimeMs: Math.max(0, Math.round(ev.responseTimeMs)),
-          metadata: {
-            segment: ev.segment,
-            exerciseId: ev.exerciseId,
-            confusedWithItemId: ev.confusedWithItemId ?? null,
-            skippedRecall: Boolean(input.skippedRecall),
-          },
-          createdAt: now,
-        })),
+          status: "completed",
+          completionCount: 1,
+          firstCompletedAt: now,
+          lastCompletedAt: now,
+        },
+        update: {
+          status: "completed",
+          completionCount: { increment: 1 },
+          lastCompletedAt: now,
+        },
       });
-    }
 
-    // 3. Group evidences by (itemId, competency) & update competency_states
-    const groups = new Map<
-      string,
-      { itemId: string; competency: LearnCompetency; items: StagedEvidence[] }
-    >();
-    for (const ev of input.evidences) {
-      const key = `${ev.itemId}:${ev.competency}`;
-      const existingGroup = groups.get(key);
-      if (existingGroup) {
-        existingGroup.items.push(ev);
-      } else {
-        groups.set(key, {
-          itemId: ev.itemId,
-          competency: ev.competency,
-          items: [ev],
+      // 2. Insert all confirmed evidence logs
+      if (input.evidences.length > 0) {
+        await tx.evidenceLog.createMany({
+          data: input.evidences.map((ev) => ({
+            source: "learn_checkpoint",
+            sessionId: input.sessionId,
+            unitId: input.unitId,
+            itemId: ev.itemId,
+            competency: ev.competency,
+            activityType: ev.activityType,
+            isCorrect: ev.isCorrect,
+            supportLevel: ev.supportLevel,
+            expectedAnswer: ev.expectedAnswer,
+            givenAnswer: ev.givenAnswer,
+            responseTimeMs: Math.max(0, Math.round(ev.responseTimeMs)),
+            metadata: {
+              segment: ev.segment,
+              exerciseId: ev.exerciseId,
+              confusedWithItemId: ev.confusedWithItemId ?? null,
+              skippedRecall: Boolean(input.skippedRecall),
+            },
+            createdAt: now,
+          })),
         });
       }
-    }
 
-    let transitionsCount = 0;
+      // 3. Group evidences by (itemId, competency) & batch-load state
+      const groups = new Map<
+        string,
+        { itemId: string; competency: LearnCompetency; items: StagedEvidence[] }
+      >();
+      for (const ev of input.evidences) {
+        const key = `${ev.itemId}:${ev.competency}`;
+        const existingGroup = groups.get(key);
+        if (existingGroup) {
+          existingGroup.items.push(ev);
+        } else {
+          groups.set(key, {
+            itemId: ev.itemId,
+            competency: ev.competency,
+            items: [ev],
+          });
+        }
+      }
 
-    for (const [id, group] of groups.entries()) {
-      const [existingRow, distinctActivities, recurringCount] =
-        await Promise.all([
-          tx.competencyState.findUnique({ where: { id } }),
-          tx.evidenceLog.findMany({
-            where: {
-              itemId: group.itemId,
-              competency: group.competency,
-            },
-            distinct: ["activityType"],
-            select: { activityType: true },
-          }),
-          tx.errorPattern.count({
-            where: {
-              itemId: group.itemId,
-              competency: group.competency,
-              status: "recurring",
-            },
-          }),
-        ]);
-
-      const currentState: ExistingCompetencyState | null = existingRow
-        ? {
-            itemId: existingRow.itemId,
-            itemType: existingRow.itemType,
-            competency: group.competency,
-            masteryStatus: existingRow.masteryStatus,
-            romajiStage: existingRow.romajiStage,
-            accuracyScore: existingRow.accuracyScore,
-            consistencyScore: existingRow.consistencyScore,
-            independenceScore: existingRow.independenceScore,
-            retentionScore: existingRow.retentionScore,
-            transferScore: existingRow.transferScore,
-            stabilityDays: existingRow.stabilityDays,
-            totalAttempts: existingRow.totalAttempts,
-            consecutiveCorrect: existingRow.consecutiveCorrect,
-            nextReviewAt: existingRow.nextReviewAt,
-            lastPracticedAt: existingRow.lastPracticedAt,
-          }
-        : null;
-
-      const evaluated = evaluateCompetencyUpdate(
-        currentState,
-        group.items,
-        now,
-        {
-          distinctActivityTypesCount: distinctActivities.length,
-          hasRecurringError: recurringCount > 0,
-        },
+      const groupIds = Array.from(groups.keys());
+      const uniqueItemIds = Array.from(
+        new Set(input.evidences.map((ev) => ev.itemId)),
       );
 
-      const learningItem = getLearningItemById(group.itemId);
-      await tx.competencyState.upsert({
-        where: { id },
-        create: {
-          id,
-          itemId: group.itemId,
-          itemType: learningItem?.itemType ?? "kana",
-          competency: group.competency,
-          ...evaluated.nextState,
-        },
-        update: {
-          ...evaluated.nextState,
-        },
-      });
+      type MutableErrorPattern = {
+        id: string;
+        itemId: string;
+        competency: Prisma.ErrorPatternCreateManyInput["competency"];
+        errorType: string;
+        confusedWithItemId: string | null;
+        totalOccurrences: number;
+        recentOccurrences: number;
+        resolvedStreak: number;
+        status: Prisma.ErrorPatternCreateManyInput["status"];
+        firstSeenAt: Date;
+        lastSeenAt: Date;
+        isNew: boolean;
+        dirty: boolean;
+      };
 
-      if (evaluated.transition) {
-        transitionsCount += 1;
-        await tx.masteryTransition.create({
-          data: {
-            itemId: group.itemId,
-            competency: group.competency,
-            fromStatus: evaluated.transition.fromStatus,
-            toStatus: evaluated.transition.toStatus,
-            reason: evaluated.transition.reason,
-            createdAt: now,
-          },
+      let transitionsCount = 0;
+      const patternsById = new Map<string, MutableErrorPattern>();
+
+      if (groupIds.length > 0) {
+        // Sequential batched reads inside interactive transaction (3 round-trips total)
+        const existingCompetencyRows = await tx.competencyState.findMany({
+          where: { id: { in: groupIds } },
         });
-      }
-    }
+        const distinctActivityRows = await tx.evidenceLog.findMany({
+          where: { itemId: { in: uniqueItemIds } },
+          distinct: ["itemId", "competency", "activityType"],
+          select: { itemId: true, competency: true, activityType: true },
+        });
+        const existingErrorRows = await tx.errorPattern.findMany({
+          where: { itemId: { in: uniqueItemIds } },
+        });
 
-    // 4. Update error patterns & recovery streaks
-    const { errorDeltas, correctSignals } = aggregateErrorPatterns(
-      input.evidences,
-    );
-
-    for (const delta of errorDeltas) {
-      const existingPattern = await tx.errorPattern.findUnique({
-        where: { id: delta.id },
-      });
-      const totalOccurrences =
-        (existingPattern?.totalOccurrences ?? 0) + delta.occurrencesToAdd;
-      const recentOccurrences =
-        (existingPattern?.recentOccurrences ?? 0) + delta.occurrencesToAdd;
-      const nextStatus = computeNextErrorPatternStatus(totalOccurrences, 0);
-
-      await tx.errorPattern.upsert({
-        where: { id: delta.id },
-        create: {
-          id: delta.id,
-          itemId: delta.itemId,
-          competency: delta.competency,
-          errorType: delta.errorType,
-          confusedWithItemId: delta.confusedWithItemId,
-          totalOccurrences: delta.occurrencesToAdd,
-          recentOccurrences: delta.occurrencesToAdd,
-          resolvedStreak: 0,
-          status: nextStatus,
-          firstSeenAt: now,
-          lastSeenAt: now,
-        },
-        update: {
-          totalOccurrences,
-          recentOccurrences,
-          resolvedStreak: 0,
-          status: nextStatus,
-          lastSeenAt: now,
-        },
-      });
-    }
-
-    for (const signal of correctSignals) {
-      const activePatterns = await tx.errorPattern.findMany({
-        where: {
-          itemId: signal.itemId,
-          competency: signal.competency,
-          status: { in: ["incidental", "recurring", "improving"] },
-        },
-      });
-
-      for (const pattern of activePatterns) {
-        const nextStreak = pattern.resolvedStreak + signal.correctCount;
-        const nextStatus = computeNextErrorPatternStatus(
-          pattern.totalOccurrences,
-          nextStreak,
+        const existingById = new Map(
+          existingCompetencyRows.map((row) => [row.id, row]),
         );
-        await tx.errorPattern.update({
-          where: { id: pattern.id },
-          data: {
-            resolvedStreak: nextStreak,
-            status: nextStatus,
-          },
-        });
+
+        const distinctCountByKey = new Map<string, number>();
+        for (const row of distinctActivityRows) {
+          const key = `${row.itemId}:${row.competency}`;
+          distinctCountByKey.set(key, (distinctCountByKey.get(key) ?? 0) + 1);
+        }
+
+        const recurringKeys = new Set<string>();
+        for (const row of existingErrorRows) {
+          if (row.status === "recurring") {
+            recurringKeys.add(`${row.itemId}:${row.competency}`);
+          }
+          patternsById.set(row.id, {
+            id: row.id,
+            itemId: row.itemId,
+            competency: row.competency,
+            errorType: row.errorType,
+            confusedWithItemId: row.confusedWithItemId,
+            totalOccurrences: row.totalOccurrences,
+            recentOccurrences: row.recentOccurrences,
+            resolvedStreak: row.resolvedStreak,
+            status: row.status,
+            firstSeenAt: row.firstSeenAt,
+            lastSeenAt: row.lastSeenAt,
+            isNew: false,
+            dirty: false,
+          });
+        }
+
+        const competenciesToCreate: Prisma.CompetencyStateCreateManyInput[] =
+          [];
+        const competenciesToUpdate: {
+          id: string;
+          data: Prisma.CompetencyStateUpdateInput;
+        }[] = [];
+        const transitionsToCreate: Prisma.MasteryTransitionCreateManyInput[] =
+          [];
+
+        for (const [id, group] of groups.entries()) {
+          const existingRow = existingById.get(id);
+          const currentState: ExistingCompetencyState | null = existingRow
+            ? {
+                itemId: existingRow.itemId,
+                itemType: existingRow.itemType,
+                competency: group.competency,
+                masteryStatus: existingRow.masteryStatus,
+                romajiStage: existingRow.romajiStage,
+                accuracyScore: existingRow.accuracyScore,
+                consistencyScore: existingRow.consistencyScore,
+                independenceScore: existingRow.independenceScore,
+                retentionScore: existingRow.retentionScore,
+                transferScore: existingRow.transferScore,
+                stabilityDays: existingRow.stabilityDays,
+                totalAttempts: existingRow.totalAttempts,
+                consecutiveCorrect: existingRow.consecutiveCorrect,
+                nextReviewAt: existingRow.nextReviewAt,
+                lastPracticedAt: existingRow.lastPracticedAt,
+              }
+            : null;
+
+          const evaluated = evaluateCompetencyUpdate(
+            currentState,
+            group.items,
+            now,
+            {
+              distinctActivityTypesCount: distinctCountByKey.get(id) ?? 0,
+              hasRecurringError: recurringKeys.has(id),
+            },
+          );
+
+          if (existingRow) {
+            competenciesToUpdate.push({
+              id,
+              data: { ...evaluated.nextState },
+            });
+          } else {
+            const learningItem = getLearningItemById(group.itemId);
+            competenciesToCreate.push({
+              id,
+              itemId: group.itemId,
+              itemType: learningItem?.itemType ?? "kana",
+              competency: group.competency,
+              ...evaluated.nextState,
+            });
+          }
+
+          if (evaluated.transition) {
+            transitionsCount += 1;
+            transitionsToCreate.push({
+              itemId: group.itemId,
+              competency: group.competency,
+              fromStatus: evaluated.transition.fromStatus,
+              toStatus: evaluated.transition.toStatus,
+              reason: evaluated.transition.reason,
+              createdAt: now,
+            });
+          }
+        }
+
+        if (competenciesToCreate.length > 0) {
+          await tx.competencyState.createMany({ data: competenciesToCreate });
+        }
+        for (const item of competenciesToUpdate) {
+          await tx.competencyState.update({
+            where: { id: item.id },
+            data: item.data,
+          });
+        }
+        if (transitionsToCreate.length > 0) {
+          await tx.masteryTransition.createMany({ data: transitionsToCreate });
+        }
+
+        // 4. Update error patterns & recovery streaks in memory, then batch write
+        const { errorDeltas, correctSignals } = aggregateErrorPatterns(
+          input.evidences,
+        );
+
+        for (const delta of errorDeltas) {
+          const existingPattern = patternsById.get(delta.id);
+          if (existingPattern) {
+            const totalOccurrences =
+              existingPattern.totalOccurrences + delta.occurrencesToAdd;
+            existingPattern.totalOccurrences = totalOccurrences;
+            existingPattern.recentOccurrences += delta.occurrencesToAdd;
+            existingPattern.resolvedStreak = 0;
+            existingPattern.status = computeNextErrorPatternStatus(
+              totalOccurrences,
+              0,
+            );
+            existingPattern.lastSeenAt = now;
+            existingPattern.dirty = true;
+          } else {
+            patternsById.set(delta.id, {
+              id: delta.id,
+              itemId: delta.itemId,
+              competency: delta.competency,
+              errorType: delta.errorType,
+              confusedWithItemId: delta.confusedWithItemId,
+              totalOccurrences: delta.occurrencesToAdd,
+              recentOccurrences: delta.occurrencesToAdd,
+              resolvedStreak: 0,
+              status: computeNextErrorPatternStatus(delta.occurrencesToAdd, 0),
+              firstSeenAt: now,
+              lastSeenAt: now,
+              isNew: true,
+              dirty: true,
+            });
+          }
+        }
+
+        for (const signal of correctSignals) {
+          for (const pattern of patternsById.values()) {
+            if (
+              pattern.itemId === signal.itemId &&
+              pattern.competency === signal.competency &&
+              (pattern.status === "incidental" ||
+                pattern.status === "recurring" ||
+                pattern.status === "improving")
+            ) {
+              const nextStreak = pattern.resolvedStreak + signal.correctCount;
+              pattern.resolvedStreak = nextStreak;
+              pattern.status = computeNextErrorPatternStatus(
+                pattern.totalOccurrences,
+                nextStreak,
+              );
+              pattern.dirty = true;
+            }
+          }
+        }
+
+        const newErrorPatterns: Prisma.ErrorPatternCreateManyInput[] = [];
+        const updatedErrorPatterns: MutableErrorPattern[] = [];
+        for (const pattern of patternsById.values()) {
+          if (!pattern.dirty) continue;
+          if (pattern.isNew) {
+            newErrorPatterns.push({
+              id: pattern.id,
+              itemId: pattern.itemId,
+              competency: pattern.competency,
+              errorType: pattern.errorType,
+              confusedWithItemId: pattern.confusedWithItemId,
+              totalOccurrences: pattern.totalOccurrences,
+              recentOccurrences: pattern.recentOccurrences,
+              resolvedStreak: pattern.resolvedStreak,
+              status: pattern.status,
+              firstSeenAt: pattern.firstSeenAt,
+              lastSeenAt: pattern.lastSeenAt,
+            });
+          } else {
+            updatedErrorPatterns.push(pattern);
+          }
+        }
+
+        if (newErrorPatterns.length > 0) {
+          await tx.errorPattern.createMany({ data: newErrorPatterns });
+        }
+        for (const pattern of updatedErrorPatterns) {
+          await tx.errorPattern.update({
+            where: { id: pattern.id },
+            data: {
+              totalOccurrences: pattern.totalOccurrences,
+              recentOccurrences: pattern.recentOccurrences,
+              resolvedStreak: pattern.resolvedStreak,
+              status: pattern.status,
+              lastSeenAt: pattern.lastSeenAt,
+            },
+          });
+        }
+      }
+
+      // 5. Update daily activity log
+      await tx.dailyActivity.upsert({
+        where: { activityDate },
+        create: {
+          activityDate,
+          learnUnitsCompleted: 1,
+          practiceItemsCompleted: 0,
+        },
+        update: {
+          learnUnitsCompleted: { increment: 1 },
+        },
+      });
+
+      const totalAnswered = input.evidences.length;
+      const correctCount = input.evidences.filter((ev) => ev.isCorrect).length;
+      const accuracyPercent =
+        totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
+
+      await tx.learnCheckpointCommit.create({
+        data: {
+          sessionId: input.sessionId,
+          unitId: input.unitId,
+          completionCount: unitProgress.completionCount,
+          totalAnswered,
+          correctCount,
+          accuracyPercent,
+          transitionsCount,
+          committedAt: now,
+        },
+      });
+
+      return {
+        unitId: input.unitId,
+        completionCount: unitProgress.completionCount,
+        totalAnswered,
+        correctCount,
+        accuracyPercent,
+        transitionsCount,
+      };
+    },
+    { maxWait: 10_000, timeout: 25_000 },
+  );
+  } catch (error) {
+    if ((error as { code?: unknown } | null)?.code === "P2002") {
+      const existingCommit = await prisma.learnCheckpointCommit.findUnique({
+        where: { sessionId: input.sessionId },
+      });
+      if (existingCommit) {
+        return {
+          unitId: existingCommit.unitId,
+          completionCount: existingCommit.completionCount,
+          totalAnswered: existingCommit.totalAnswered,
+          correctCount: existingCommit.correctCount,
+          accuracyPercent: existingCommit.accuracyPercent,
+          transitionsCount: existingCommit.transitionsCount,
+        };
       }
     }
-
-    // 5. Update daily activity log
-    await tx.dailyActivity.upsert({
-      where: { activityDate },
-      create: {
-        activityDate,
-        learnUnitsCompleted: 1,
-        practiceItemsCompleted: 0,
-      },
-      update: {
-        learnUnitsCompleted: { increment: 1 },
-      },
-    });
-
-    const totalAnswered = input.evidences.length;
-    const correctCount = input.evidences.filter((ev) => ev.isCorrect).length;
-    const accuracyPercent =
-      totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
-
-    return {
-      unitId: input.unitId,
-      completionCount: unitProgress.completionCount,
-      totalAnswered,
-      correctCount,
-      accuracyPercent,
-      transitionsCount,
-    };
-  });
+    throw error;
+  }
 }

@@ -14,10 +14,13 @@ import {
   type MaterialProgressSummary,
 } from "@/domain/analytics/progress-history";
 import {
-  getFoundationOverview,
+  buildFoundationOverviewFromRows,
   type FoundationOverview,
 } from "@/db/repositories/overview";
-import { getPrisma } from "@/lib/prisma";
+import { getPrisma, logSafeServerError } from "@/lib/prisma";
+
+const MAX_PROGRESS_EVIDENCE_ROWS = 5000;
+const MAX_HISTORY_ERROR_PATTERNS = 200;
 
 export interface ProgressDashboardData {
   overview: FoundationOverview;
@@ -33,77 +36,132 @@ export interface HistoryDashboardData {
   summary: HistorySummary;
 }
 
+function buildEmptyProgressData(
+  now: Date,
+  dbStatusMessage: string,
+): ProgressDashboardData {
+  const overview: FoundationOverview = {
+    dbConnected: false,
+    dbStatusMessage,
+    completedUnitIds: [],
+    completedCountsByMaterial: {
+      hiragana: 0,
+      katakana: 0,
+      vocabulary: 0,
+    },
+    competencyCounts: {
+      mastered: 0,
+      developing: 0,
+      notYetMastered: 0,
+    },
+    competencyDetails: [],
+    activeErrorCount: 0,
+    activeDaysCount: 0,
+  };
+
+  return {
+    overview,
+    curriculumProgress: buildCurriculumProgressSummary([]),
+    competencyBreakdown: buildCompetencyBreakdown([]),
+    trendSeries: buildMasteryTrendSeries({
+      dailyActivities: [],
+      evidenceDailyStats: [],
+      transitions: [],
+      now,
+    }),
+    consistencyCalendar: buildConsistencyCalendar([], now),
+  };
+}
+
 export async function getProgressDashboardData(): Promise<ProgressDashboardData> {
   const now = new Date();
-  const overview = await getFoundationOverview();
-  const curriculumProgress = buildCurriculumProgressSummary(
-    overview.completedUnitIds,
-  );
+  const disconnectedMessage =
+    "Database belum terhubung saat ini. Mode pratinjau aktif dan progres belum dapat disimpan.";
 
-  if (!overview.dbConnected) {
-    return {
-      overview,
-      curriculumProgress,
-      competencyBreakdown: buildCompetencyBreakdown([]),
-      trendSeries: buildMasteryTrendSeries({
-        dailyActivities: [],
-        evidenceDailyStats: [],
-        transitions: [],
-        now,
-      }),
-      consistencyCalendar: buildConsistencyCalendar([], now),
-    };
+  if (!process.env.DATABASE_URL?.trim()) {
+    return buildEmptyProgressData(now, disconnectedMessage);
   }
 
   try {
     const prisma = getPrisma();
     const ninetyDaysAgo = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate() - 89,
-      ),
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 89),
     );
     const fourteenDaysAgo = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate() - 13,
-      ),
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 13),
     );
 
-    const [dailyRows, transitionRows, competencyRows, evidenceRows] =
-      await Promise.all([
-        prisma.dailyActivity.findMany({
-          where: { activityDate: { gte: ninetyDaysAgo } },
-          orderBy: { activityDate: "asc" },
-        }),
-        prisma.masteryTransition.findMany({
-          where: { createdAt: { gte: fourteenDaysAgo } },
-          select: {
-            fromStatus: true,
-            toStatus: true,
-            createdAt: true,
-          },
-        }),
-        prisma.competencyState.findMany({
-          select: {
-            competency: true,
-            masteryStatus: true,
-            accuracyScore: true,
-          },
-        }),
-        prisma.evidenceLog.findMany({
-          where: {
-            createdAt: { gte: fourteenDaysAgo },
-            supportLevel: { not: "tracing" },
-          },
-          select: {
-            createdAt: true,
-            isCorrect: true,
-          },
-        }),
-      ]);
+    // Execute all independent reads in one parallel batch and reuse competencyRows
+    const [
+      completedUnits,
+      competencyRows,
+      activeErrorCount,
+      activeDaysCount,
+      dailyRows,
+      transitionRows,
+      evidenceRows,
+    ] = await Promise.all([
+      prisma.unitProgress.findMany({
+        where: { status: "completed" },
+        select: { unitId: true },
+      }),
+      prisma.competencyState.findMany({
+        orderBy: [{ masteryStatus: "asc" }, { accuracyScore: "asc" }],
+        select: {
+          id: true,
+          itemId: true,
+          competency: true,
+          masteryStatus: true,
+          accuracyScore: true,
+          totalAttempts: true,
+          nextReviewAt: true,
+        },
+      }),
+      prisma.errorPattern.count({
+        where: { status: { in: ["recurring", "improving"] } },
+      }),
+      prisma.dailyActivity.count(),
+      prisma.dailyActivity.findMany({
+        where: { activityDate: { gte: ninetyDaysAgo } },
+        orderBy: { activityDate: "asc" },
+        select: {
+          activityDate: true,
+          learnUnitsCompleted: true,
+          practiceItemsCompleted: true,
+        },
+      }),
+      prisma.masteryTransition.findMany({
+        where: { createdAt: { gte: fourteenDaysAgo } },
+        select: {
+          fromStatus: true,
+          toStatus: true,
+          createdAt: true,
+        },
+      }),
+      prisma.evidenceLog.findMany({
+        where: {
+          createdAt: { gte: fourteenDaysAgo },
+          supportLevel: { not: "tracing" },
+        },
+        orderBy: { createdAt: "desc" },
+        take: MAX_PROGRESS_EVIDENCE_ROWS,
+        select: {
+          createdAt: true,
+          isCorrect: true,
+        },
+      }),
+    ]);
+
+    const overview = buildFoundationOverviewFromRows({
+      completedUnits,
+      competencyRows,
+      activeErrorCount,
+      activeDaysCount,
+      now,
+    });
+    const curriculumProgress = buildCurriculumProgressSummary(
+      overview.completedUnitIds,
+    );
 
     const dailyActivities = dailyRows.map((row) => ({
       dateIso: toUtcDateIso(row.activityDate),
@@ -143,19 +201,9 @@ export async function getProgressDashboardData(): Promise<ProgressDashboardData>
       }),
       consistencyCalendar: buildConsistencyCalendar(dailyActivities, now, 12),
     };
-  } catch {
-    return {
-      overview,
-      curriculumProgress,
-      competencyBreakdown: buildCompetencyBreakdown([]),
-      trendSeries: buildMasteryTrendSeries({
-        dailyActivities: [],
-        evidenceDailyStats: [],
-        transitions: [],
-        now,
-      }),
-      consistencyCalendar: buildConsistencyCalendar([], now),
-    };
+  } catch (error) {
+    logSafeServerError("db/progress-history/getProgressDashboardData", error);
+    return buildEmptyProgressData(now, disconnectedMessage);
   }
 }
 
@@ -180,10 +228,32 @@ export async function getHistoryDashboardData(): Promise<HistoryDashboardData> {
     const [errorRows, transitionRows] = await Promise.all([
       prisma.errorPattern.findMany({
         orderBy: [{ recentOccurrences: "desc" }, { lastSeenAt: "desc" }],
+        take: MAX_HISTORY_ERROR_PATTERNS,
+        select: {
+          id: true,
+          itemId: true,
+          competency: true,
+          errorType: true,
+          confusedWithItemId: true,
+          totalOccurrences: true,
+          recentOccurrences: true,
+          resolvedStreak: true,
+          status: true,
+          lastSeenAt: true,
+        },
       }),
       prisma.masteryTransition.findMany({
         orderBy: { createdAt: "desc" },
         take: 60,
+        select: {
+          id: true,
+          itemId: true,
+          competency: true,
+          fromStatus: true,
+          toStatus: true,
+          reason: true,
+          createdAt: true,
+        },
       }),
     ]);
 
@@ -215,7 +285,8 @@ export async function getHistoryDashboardData(): Promise<HistoryDashboardData> {
         now,
       }),
     };
-  } catch {
+  } catch (error) {
+    logSafeServerError("db/progress-history/getHistoryDashboardData", error);
     return {
       dbConnected: false,
       dbStatusMessage:

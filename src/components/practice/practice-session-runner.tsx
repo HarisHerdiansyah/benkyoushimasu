@@ -116,6 +116,7 @@ export function PracticeSessionRunner({
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [typedAnswer, setTypedAnswer] = useState("");
   const [feedback, setFeedback] = useState<ChoiceFeedback | null>(null);
+  const [persistWarning, setPersistWarning] = useState<string | null>(null);
   const [recentErrorsByItem, setRecentErrorsByItem] = useState<
     Record<string, number>
   >({});
@@ -175,16 +176,30 @@ export function PracticeSessionRunner({
       responseTimeMs: number;
     }) => {
       try {
-        await fetch("/api/practice/evidence", {
+        const timeoutSignal =
+          typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+            ? AbortSignal.timeout(15_000)
+            : undefined;
+        const response = await fetch("/api/practice/evidence", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             sessionId,
             ...payload,
           }),
+          signal: timeoutSignal,
         });
+        if (!response.ok) {
+          setPersistWarning(
+            "Sebagian bukti latihan belum tersimpan ke server. Periksa koneksi internet Anda.",
+          );
+        } else {
+          setPersistWarning(null);
+        }
       } catch {
-        // Biarkan UI latihan tetap responsif meski penyimpanan latar gagal.
+        setPersistWarning(
+          "Sebagian bukti latihan belum tersimpan ke server. Periksa koneksi internet Anda.",
+        );
       }
     },
     [sessionId],
@@ -515,6 +530,23 @@ export function PracticeSessionRunner({
               Mode pratinjau: database belum terhubung saat ini. Latihan tetap
               berjalan lancar, namun bukti latihan belum disimpan.
             </p>
+          </div>
+        ) : persistWarning ? (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+              <p>{persistWarning}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPersistWarning(null)}
+              className="shrink-0 font-medium underline underline-offset-2"
+            >
+              Tutup
+            </button>
           </div>
         ) : null}
 

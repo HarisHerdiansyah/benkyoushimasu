@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Benkyoushimasu (勉強します)
 
-## Getting Started
+Aplikasi web responsif (PWA) untuk pembelajaran bahasa Jepang personal yang mencakup **Hiragana**, **Katakana**, dan **Kosakata Pemula**, dilengkapi latihan pengenalan, ingatan (*recall*), menulis tangan (*rule-based* berbasis AnimCJK), membaca, dan mendengarkan dengan pelacakan *mastery* bertahap.
 
-First, run the development server:
+## Tech Stack
+
+- **Framework**: Next.js 16 (App Router, Cache Components, Partial Prefetching, Proxy)
+- **Bahasa & UI**: TypeScript, Tailwind CSS v4, shadcn/ui (`@base-ui/react`), Dark Mode
+- **Database & ORM**: PostgreSQL (NeonDB di produksi) dengan Prisma 7 (`@prisma/adapter-pg` + `pg`)
+- **Testing**: Vitest
+- **PWA**: Service Worker (`public/sw.js`) & Web App Manifest (`src/app/manifest.ts`)
+
+## Prasyarat
+
+- Node.js 20+ (disarankan 22+)
+- `pnpm` 10+
+- PostgreSQL lokal (port `5432`) untuk development atau akun [NeonDB](https://neon.tech) untuk produksi
+
+## Environment Variables
+
+Salin `.env.example` menjadi `.env` lalu sesuaikan nilainya (jangan pernah commit `.env`):
+
+| Variabel | Wajib di Produksi | Keterangan |
+|---|---|---|
+| `DATABASE_URL` | Ya | Connection string PostgreSQL. Di NeonDB produksi, gunakan **pooled URL** dengan `sslmode=verify-full`. |
+| `DIRECT_URL` | Ya | Connection string direct/unpooled untuk `pnpm db:push` / migrasi Prisma (gunakan `sslmode=verify-full` di NeonDB). |
+| `APP_PASSCODE` | Salah satu* | Kode akses single-user (kosongkan di lokal jika ingin bypass layar kunci). |
+| `APP_PASSCODE_HASH` | Salah satu* | Hash `scrypt` dari kode akses (hasil `pnpm auth:hash "kode-anda"`). Diprioritaskan jika keduanya diisi. |
+| `APP_AUTH_SECRET` | Ya | String acak minimal **32 karakter** untuk menandatangani token sesi (`openssl rand -hex 32`). |
+
+*\*Mode produksi bersifat fail-closed: aplikasi menolak akses jika `APP_PASSCODE`/`APP_PASSCODE_HASH` belum diisi atau `APP_AUTH_SECRET` kurang dari 32 karakter.*
+
+## Menjalankan Secara Lokal
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+# 1. Instal dependensi (otomatis menjalankan prisma generate via postinstall)
+pnpm install
+
+# 2. Salin konfigurasi environment
+cp .env.example .env
+
+# 3. Sinkronkan skema tabel ke database PostgreSQL
+pnpm db:push
+
+# 4. Jalankan server development
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Perintah Penting
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm dev          # Server development
+pnpm build        # Build produksi Next.js
+pnpm start        # Jalankan hasil build produksi
+pnpm lint         # Pemeriksaan ESLint
+pnpm test         # Unit test Vitest
+pnpm db:generate  # Regenerate Prisma Client
+pnpm db:push      # Sinkronkan skema Prisma ke database
+pnpm db:reset     # Kosongkan seluruh tabel database (hati-hati: menghapus progres)
+pnpm auth:hash    # Buat hash scrypt untuk APP_PASSCODE_HASH
+```
 
-## Learn More
+## Deployment (NeonDB + Vercel)
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Buat project NeonDB dengan branch terpisah untuk **Production** dan **Preview**.
+2. Gunakan `sslmode=verify-full` pada `DATABASE_URL` (pooled) dan `DIRECT_URL` (direct) agar terhindar dari warning SSL `pg` di masa mendatang.
+3. Jalankan `DATABASE_URL="..." DIRECT_URL="..." pnpm db:push` setiap kali deployment pertama atau saat skema Prisma berubah.
+4. Atur Environment Variables terpisah untuk **Production** dan **Preview** di Vercel.
+5. Pastikan **Function Region** di Vercel berdekatan dengan region NeonDB (mis. sama-sama Singapura `sin1` / `ap-southeast-1`) untuk menjaga latency rendah.
+6. Seluruh materi kurikulum (Hiragana, Katakana, Kosakata, goresan, panduan) sudah tertanam di kode sehingga database mulai kosong tanpa perlu seed.

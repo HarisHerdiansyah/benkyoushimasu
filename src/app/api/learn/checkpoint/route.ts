@@ -7,6 +7,7 @@ import type {
   StagedEvidence,
 } from "@/domain/session/types";
 import { requireAuthenticatedApi } from "@/lib/auth-server";
+import { logSafeServerError } from "@/lib/prisma";
 
 const MAX_EVIDENCES_PER_CHECKPOINT = 100;
 const MAX_ID_LENGTH = 128;
@@ -165,7 +166,8 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ ok: true, result });
-  } catch {
+  } catch (error) {
+    logSafeServerError("api/learn/checkpoint", error);
     return NextResponse.json(
       {
         ok: false,

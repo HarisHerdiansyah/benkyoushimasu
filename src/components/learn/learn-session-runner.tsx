@@ -113,6 +113,7 @@ export function LearnSessionRunner({
   const [commitError, setCommitError] = useState<string | null>(null);
 
   const cardShownAtRef = useRef<number>(0);
+  const isSubmittingCheckpointRef = useRef(false);
 
   const activeExercises: readonly LearnExercise[] = useMemo(() => {
     if (phase === "recall_run") return plan.recallExercises;
@@ -205,6 +206,7 @@ export function LearnSessionRunner({
   }, []);
 
   const resetEntireSession = useCallback(() => {
+    isSubmittingCheckpointRef.current = false;
     setPhase("recall_intro");
     setExerciseIndex(0);
     setStagedEvidences([]);
@@ -233,10 +235,16 @@ export function LearnSessionRunner({
 
   const submitCheckpoint = useCallback(
     async (evidencesToCommit: StagedEvidence[], recallWasSkipped: boolean) => {
+      if (isSubmittingCheckpointRef.current) return;
+      isSubmittingCheckpointRef.current = true;
       setPhase("committing");
       setCommitError(null);
 
       try {
+        const timeoutSignal =
+          typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+            ? AbortSignal.timeout(30_000)
+            : undefined;
         const response = await fetch("/api/learn/checkpoint", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -246,6 +254,7 @@ export function LearnSessionRunner({
             skippedRecall: recallWasSkipped,
             evidences: evidencesToCommit,
           }),
+          signal: timeoutSignal,
         });
 
         const payload = (await response.json().catch(() => ({}))) as {
@@ -270,6 +279,8 @@ export function LearnSessionRunner({
           "Tidak dapat terhubung ke server untuk menyimpan checkpoint. Periksa koneksi lalu coba simpan ulang.",
         );
         setPhase("commit_error");
+      } finally {
+        isSubmittingCheckpointRef.current = false;
       }
     },
     [plan.unitId, sessionId],
