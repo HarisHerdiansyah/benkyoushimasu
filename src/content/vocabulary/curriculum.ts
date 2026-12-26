@@ -2,18 +2,45 @@ import type { ChapterDefinition, UnitDefinition } from "../types";
 
 export const VOCAB_CHAPTERS: readonly ChapterDefinition[] = [
   {
-    id: "vocab-ch1",
+    id: "vocab-ch0a",
     materialId: "vocabulary",
     order: 1,
+    title: "Kosakata Dasar Hiragana I",
+    description:
+      "Kosakata pembuka yang langsung terbuka per unit Hiragana Gojūon (baris Vokal hingga baris N).",
+    unitIds: ["vocab-u01", "vocab-h02", "vocab-h03", "vocab-h04", "vocab-h05"],
+  },
+  {
+    id: "vocab-ch0b",
+    materialId: "vocabulary",
+    order: 2,
+    title: "Kosakata Dasar Hiragana II",
+    description:
+      "Lanjutan kosakata bertahap dari baris H hingga baris R sebelum menyelesaikan seluruh Gojūon.",
+    unitIds: ["vocab-h06", "vocab-h07", "vocab-h08", "vocab-h09"],
+  },
+  {
+    id: "vocab-ch0c",
+    materialId: "vocabulary",
+    order: 3,
+    title: "Kosakata Dasar Katakana",
+    description:
+      "Kata serapan sehari-hari Katakana yang terbuka bertahap sejak Unit 3 Katakana tanpa menunggu sokuon/chōonpu.",
+    unitIds: ["vocab-k01", "vocab-k02", "vocab-k03", "vocab-k04", "vocab-k05"],
+  },
+  {
+    id: "vocab-ch1",
+    materialId: "vocabulary",
+    order: 4,
     title: "Salam & Ungkapan Dasar",
     description:
-      "Kosakata pembuka dari karakter vokal pertama hingga sapaan sopan harian (mengacu pada Irodori Starter A1 Bab 1–2).",
-    unitIds: ["vocab-u01", "vocab-u02"],
+      "Sapaan sopan harian dan respons komunikasi inti (mengacu pada Irodori Starter A1 Bab 1–2).",
+    unitIds: ["vocab-u02", "vocab-h10"],
   },
   {
     id: "vocab-ch2",
     materialId: "vocabulary",
-    order: 2,
+    order: 5,
     title: "Perkenalan Diri & Keluarga",
     description:
       "Kosakata inti untuk memperkenalkan nama, teman, dan anggota keluarga sehari-hari.",
@@ -22,7 +49,7 @@ export const VOCAB_CHAPTERS: readonly ChapterDefinition[] = [
   {
     id: "vocab-ch3",
     materialId: "vocabulary",
-    order: 3,
+    order: 6,
     title: "Makanan & Minuman",
     description:
       "Kosakata makanan pokok, lauk, serta minuman serapan Katakana yang umum di kafe dan toko.",
@@ -31,7 +58,7 @@ export const VOCAB_CHAPTERS: readonly ChapterDefinition[] = [
   {
     id: "vocab-ch4",
     materialId: "vocabulary",
-    order: 4,
+    order: 7,
     title: "Kehidupan Sehari-hari & Waktu",
     description:
       "Penyebutan waktu dalam hari serta kata kerja rutinitas harian yang paling sering dipakai.",
@@ -40,7 +67,7 @@ export const VOCAB_CHAPTERS: readonly ChapterDefinition[] = [
   {
     id: "vocab-ch5",
     materialId: "vocabulary",
-    order: 5,
+    order: 8,
     title: "Waktu Luang & Transportasi",
     description:
       "Aktivitas hobi dan kosakata kendaraan umum di Jepang (Hiragana & Katakana).",
@@ -49,7 +76,7 @@ export const VOCAB_CHAPTERS: readonly ChapterDefinition[] = [
   {
     id: "vocab-ch6",
     materialId: "vocabulary",
-    order: 6,
+    order: 9,
     title: "Berbelanja & Angka Dasar",
     description:
       "Angka dasar 1–5 serta kosakata seputar belanja di minimarket dan supermarket.",
@@ -58,7 +85,7 @@ export const VOCAB_CHAPTERS: readonly ChapterDefinition[] = [
   {
     id: "vocab-ch7",
     materialId: "vocabulary",
-    order: 7,
+    order: 10,
     title: "Lingkungan & Tempat",
     description:
       "Fasilitas umum di sekitar lingkungan tempat tinggal dan kosakata alam/cuaca dasar.",
@@ -67,7 +94,7 @@ export const VOCAB_CHAPTERS: readonly ChapterDefinition[] = [
   {
     id: "vocab-ch8",
     materialId: "vocabulary",
-    order: 8,
+    order: 11,
     title: "Pekerjaan & Aktivitas",
     description:
       "Istilah tempat kerja, peran sekolah, dan perlengkapan belajar sehari-hari.",
@@ -76,7 +103,7 @@ export const VOCAB_CHAPTERS: readonly ChapterDefinition[] = [
   {
     id: "vocab-ch9",
     materialId: "vocabulary",
-    order: 9,
+    order: 12,
     title: "Liburan & Perjalanan",
     description:
       "Kosakata praktis saat berwisata, membeli tiket, menginap di hotel, dan membawa oleh-oleh.",
@@ -85,10 +112,11 @@ export const VOCAB_CHAPTERS: readonly ChapterDefinition[] = [
 ];
 
 export const VOCAB_UNITS: readonly UnitDefinition[] = [
+  // Chapter 1 — Kosakata Dasar Hiragana I (order 1..5)
   {
     id: "vocab-u01",
     materialId: "vocabulary",
-    chapterId: "vocab-ch1",
+    chapterId: "vocab-ch0a",
     order: 1,
     title: "Kata Pertama (Vokal Dasar)",
     subtitle: "5 kata hanya dari あいうえお",
@@ -107,10 +135,289 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
     ],
   },
   {
+    id: "vocab-h02",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch0a",
+    order: 2,
+    title: "Kata Dasar Baris K",
+    subtitle: "Terbuka setelah Hiragana Unit 2",
+    canDoObjective:
+      "Mampu membaca dan mendengarkan 5 kata baru dari gabungan vokal dan baris K.",
+    prerequisiteUnitIds: ["vocab-u01", "hira-u02"],
+    targetItemIds: ["vocab-aka", "vocab-aki", "vocab-kao", "vocab-ike", "vocab-koe"],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Semua kata di unit ini murni tersusun dari あ-お dan か-こ agar langsung menguatkan bacaan baris K.",
+    sampleWords: [
+      { kana: "あか", romaji: "aka", meaningId: "merah" },
+      { kana: "あき", romaji: "aki", meaningId: "musim gugur" },
+      { kana: "かお", romaji: "kao", meaningId: "wajah" },
+      { kana: "いけ", romaji: "ike", meaningId: "kolam" },
+    ],
+  },
+  {
+    id: "vocab-h03",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch0a",
+    order: 3,
+    title: "Kata Dasar Baris S",
+    subtitle: "Terbuka setelah Hiragana Unit 3",
+    canDoObjective:
+      "Mampu membaca dan membedakan kata harian dengan bunyi し (shi) dan す (su).",
+    prerequisiteUnitIds: ["vocab-h02", "hira-u03"],
+    targetItemIds: ["vocab-sushi", "vocab-isu", "vocab-kasa", "vocab-ashi", "vocab-ushi"],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Latih perbedaan あし (kaki) dan うし (sapi) sembari membiasakan bunyi lembut し.",
+    sampleWords: [
+      { kana: "すし", romaji: "sushi", meaningId: "sushi" },
+      { kana: "いす", romaji: "isu", meaningId: "kursi" },
+      { kana: "かさ", romaji: "kasa", meaningId: "payung" },
+      { kana: "あし", romaji: "ashi", meaningId: "kaki" },
+    ],
+  },
+  {
+    id: "vocab-h04",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch0a",
+    order: 4,
+    title: "Kata Dasar Baris T",
+    subtitle: "Terbuka setelah Hiragana Unit 4",
+    canDoObjective:
+      "Mampu membaca kata pendek dan majemuk yang mengandung ち (chi) dan つ (tsu).",
+    prerequisiteUnitIds: ["vocab-h03", "hira-u04"],
+    targetItemIds: ["vocab-kuchi", "vocab-te", "vocab-tokei", "vocab-chikatetsu", "vocab-uta"],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Mulai kenali pola bunyi panjang けい pada とけい (tokei) dan gabungan baris T di ちかてつ.",
+    sampleWords: [
+      { kana: "くち", romaji: "kuchi", meaningId: "mulut" },
+      { kana: "て", romaji: "te", meaningId: "tangan" },
+      { kana: "とけい", romaji: "tokei", meaningId: "jam" },
+      { kana: "うた", romaji: "uta", meaningId: "lagu" },
+    ],
+  },
+  {
+    id: "vocab-h05",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch0a",
+    order: 5,
+    title: "Kata Dasar Baris N",
+    subtitle: "Terbuka setelah Hiragana Unit 5",
+    canDoObjective:
+      "Mampu membaca dan membedakan kata baris N termasuk pasangan ね dan ぬ.",
+    prerequisiteUnitIds: ["vocab-h04", "hira-u05"],
+    targetItemIds: ["vocab-neko", "vocab-inu", "vocab-natsu", "vocab-kuni", "vocab-niku"],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Perhatikan urutan huruf yang berlawanan antara くに (negara) dan にく (daging).",
+    sampleWords: [
+      { kana: "ねこ", romaji: "neko", meaningId: "kucing" },
+      { kana: "いぬ", romaji: "inu", meaningId: "anjing" },
+      { kana: "なつ", romaji: "natsu", meaningId: "musim panas" },
+      { kana: "にく", romaji: "niku", meaningId: "daging" },
+    ],
+  },
+
+  // Chapter 2 — Kosakata Dasar Hiragana II (order 6..9)
+  {
+    id: "vocab-h06",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch0b",
+    order: 6,
+    title: "Kata Dasar Baris H",
+    subtitle: "Terbuka setelah Hiragana Unit 6",
+    canDoObjective:
+      "Mampu membaca dan membedakan は, ほ, dan ふ dalam kosakata sehari-hari.",
+    prerequisiteUnitIds: ["vocab-h05", "hira-u06"],
+    targetItemIds: ["vocab-hana", "vocab-hito", "vocab-fune", "vocab-hoshi", "vocab-hashi"],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Bandingkan はし (sumpit/jembatan) dengan ほし (bintang) untuk membedakan は dan ほ.",
+    sampleWords: [
+      { kana: "はな", romaji: "hana", meaningId: "bunga" },
+      { kana: "ひと", romaji: "hito", meaningId: "orang" },
+      { kana: "ふね", romaji: "fune", meaningId: "kapal" },
+      { kana: "ほし", romaji: "hoshi", meaningId: "bintang" },
+    ],
+  },
+  {
+    id: "vocab-h07",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch0b",
+    order: 7,
+    title: "Kata Dasar Baris M",
+    subtitle: "Terbuka setelah Hiragana Unit 7",
+    canDoObjective:
+      "Mampu mengenali kata pendek baris M termasuk pembedaan め dan ま.",
+    prerequisiteUnitIds: ["vocab-h06", "hira-u07"],
+    targetItemIds: ["vocab-umi", "vocab-mimi", "vocab-me", "vocab-kami", "vocab-machi"],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Kosakata pendek satu dan dua huruf ini sangat baik untuk latihan membaca cepat dan menulis.",
+    sampleWords: [
+      { kana: "うみ", romaji: "umi", meaningId: "laut" },
+      { kana: "みみ", romaji: "mimi", meaningId: "telinga" },
+      { kana: "め", romaji: "me", meaningId: "mata" },
+      { kana: "まち", romaji: "machi", meaningId: "kota" },
+    ],
+  },
+  {
+    id: "vocab-h08",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch0b",
+    order: 8,
+    title: "Kata Dasar Baris Y",
+    subtitle: "Terbuka setelah Hiragana Unit 8",
+    canDoObjective:
+      "Mampu membaca kata sifat dan kata kerja dasar yang memakai や, ゆ, よ.",
+    prerequisiteUnitIds: ["vocab-h07", "hira-u08"],
+    targetItemIds: ["vocab-fuyu", "vocab-yume", "vocab-yasui", "vocab-yomu", "vocab-yuka"],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Kenali や・ゆ・よ penuh sebelum nanti bertemu bentuk kecilnya di materi Yōon.",
+    sampleWords: [
+      { kana: "ふゆ", romaji: "fuyu", meaningId: "musim dingin" },
+      { kana: "ゆめ", romaji: "yume", meaningId: "mimpi" },
+      { kana: "やすい", romaji: "yasui", meaningId: "murah" },
+      { kana: "よむ", romaji: "yomu", meaningId: "membaca" },
+    ],
+  },
+  {
+    id: "vocab-h09",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch0b",
+    order: 9,
+    title: "Kata Dasar Baris R",
+    subtitle: "Terbuka setelah Hiragana Unit 9",
+    canDoObjective:
+      "Mampu membedakan る dan ろ dalam kosakata musim, warna, dan aktivitas dasar.",
+    prerequisiteUnitIds: ["vocab-h08", "hira-u09"],
+    targetItemIds: ["vocab-haru", "vocab-tori", "vocab-shiro", "vocab-kuro", "vocab-aruku"],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Unit ini melengkapi pasangan warna しろ (putih) / くろ (hitam) dan keempat musim Jepang.",
+    sampleWords: [
+      { kana: "はる", romaji: "haru", meaningId: "musim semi" },
+      { kana: "とり", romaji: "tori", meaningId: "burung" },
+      { kana: "しろ", romaji: "shiro", meaningId: "putih" },
+      { kana: "くろ", romaji: "kuro", meaningId: "hitam" },
+    ],
+  },
+
+  // Chapter 3 — Kosakata Dasar Katakana (order 10..14)
+  {
+    id: "vocab-k01",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch0c",
+    order: 10,
+    title: "Katakana Awal (Vokal–S)",
+    subtitle: "Terbuka setelah Katakana Unit 3",
+    canDoObjective:
+      "Mampu membaca 5 kata serapan pendek dari アイウエオ hingga サシスセソ.",
+    prerequisiteUnitIds: ["kata-u03"],
+    targetItemIds: ["vocab-aisu", "vocab-ika", "vocab-kokoa", "vocab-kiui", "vocab-akusesu"],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Tidak perlu menunggu akhir Katakana untuk mulai membaca kata serapan asli sehari-hari.",
+    sampleWords: [
+      { kana: "アイス", romaji: "aisu", meaningId: "es krim" },
+      { kana: "イカ", romaji: "ika", meaningId: "cumi-cumi" },
+      { kana: "ココア", romaji: "kokoa", meaningId: "cokelat panas" },
+      { kana: "キウイ", romaji: "kiui", meaningId: "kiwi" },
+    ],
+  },
+  {
+    id: "vocab-k02",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch0c",
+    order: 11,
+    title: "Katakana Dasar (Baris T–N)",
+    subtitle: "Terbuka setelah Katakana Unit 5",
+    canDoObjective:
+      "Mampu membaca dan membedakan ツ (tsu) serta karakter baris T dan N Katakana.",
+    prerequisiteUnitIds: ["vocab-k01", "kata-u05"],
+    targetItemIds: ["vocab-tesuto", "vocab-tenisu", "vocab-nekutai", "vocab-takosu", "vocab-tsuna"],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Perhatikan arah goresan ツ yang tegak turun pada kata ツナ (tuna).",
+    sampleWords: [
+      { kana: "テスト", romaji: "tesuto", meaningId: "ujian" },
+      { kana: "テニス", romaji: "tenisu", meaningId: "tenis" },
+      { kana: "タコス", romaji: "takosu", meaningId: "taco" },
+      { kana: "ツナ", romaji: "tsuna", meaningId: "tuna" },
+    ],
+  },
+  {
+    id: "vocab-k03",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch0c",
+    order: 12,
+    title: "Katakana Dasar (Baris H–M)",
+    subtitle: "Terbuka setelah Katakana Unit 7",
+    canDoObjective:
+      "Mampu membaca kata modern sehari-hari seperti スマホ, アニメ, dan メモ.",
+    prerequisiteUnitIds: ["vocab-k02", "kata-u07"],
+    targetItemIds: ["vocab-tomato", "vocab-memo", "vocab-masuku", "vocab-sumaho", "vocab-anime"],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Kosakata singkat populer ini langsung terasa dekat dengan kehidupan sehari-hari.",
+    sampleWords: [
+      { kana: "トマト", romaji: "tomato", meaningId: "tomat" },
+      { kana: "メモ", romaji: "memo", meaningId: "catatan" },
+      { kana: "スマホ", romaji: "sumaho", meaningId: "ponsel pintar" },
+      { kana: "アニメ", romaji: "anime", meaningId: "anime" },
+    ],
+  },
+  {
+    id: "vocab-k04",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch0c",
+    order: 13,
+    title: "Katakana Dasar (Baris Y–N)",
+    subtitle: "Terbuka setelah Katakana Unit 10",
+    canDoObjective:
+      "Mampu membaca seluruh 46 Katakana Gojūon termasuk akhiran ン (n).",
+    prerequisiteUnitIds: ["vocab-k03", "kata-u10"],
+    targetItemIds: ["vocab-kurasu", "vocab-remon", "vocab-meron", "vocab-taoru", "vocab-eakon"],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Latih pembedaan bentuk ン, ソ, dan ロ di akhir maupun tengah kata serapan.",
+    sampleWords: [
+      { kana: "クラス", romaji: "kurasu", meaningId: "kelas" },
+      { kana: "レモン", romaji: "remon", meaningId: "lemon" },
+      { kana: "メロン", romaji: "meron", meaningId: "melon" },
+      { kana: "エアコン", romaji: "eakon", meaningId: "AC" },
+    ],
+  },
+  {
+    id: "vocab-k05",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch0c",
+    order: 14,
+    title: "Katakana Dakuten & Handakuten",
+    subtitle: "Terbuka setelah Katakana Unit 13",
+    canDoObjective:
+      "Mampu membaca kata Katakana dengan tanda tenten (゛) dan maru (゜).",
+    prerequisiteUnitIds: ["vocab-k04", "kata-u13"],
+    targetItemIds: ["vocab-banana", "vocab-terebi", "vocab-pen", "vocab-doa", "vocab-sarada"],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Mempersiapkan Anda menuju unit kafe dan belanja Katakana dengan tanda vokal panjang ー.",
+    sampleWords: [
+      { kana: "バナナ", romaji: "banana", meaningId: "pisang" },
+      { kana: "テレビ", romaji: "terebi", meaningId: "televisi" },
+      { kana: "ペン", romaji: "pen", meaningId: "pulpen" },
+      { kana: "サラダ", romaji: "sarada", meaningId: "salad" },
+    ],
+  },
+
+  // Chapter 4 — Salam & Ungkapan Dasar (order 15..16)
+  {
     id: "vocab-u02",
     materialId: "vocabulary",
     chapterId: "vocab-ch1",
-    order: 2,
+    order: 15,
     title: "Sapaan Sehari-hari",
     subtitle: "Salam pagi, siang, dan permisi",
     canDoObjective:
@@ -134,10 +441,39 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
     ],
   },
   {
+    id: "vocab-h10",
+    materialId: "vocabulary",
+    chapterId: "vocab-ch1",
+    order: 16,
+    title: "Respons & Ungkapan Sopan",
+    subtitle: "Tidak, tolong, maaf akrab, sehat & paham",
+    canDoObjective:
+      "Mampu memahami 5 respons percakapan sehari-hari termasuk dakuten が・ご・げ.",
+    prerequisiteUnitIds: ["vocab-u02", "hira-u12"],
+    targetItemIds: [
+      "vocab-iie",
+      "vocab-onegai",
+      "vocab-gomennasai",
+      "vocab-genki",
+      "vocab-wakarimasu",
+    ],
+    dominantActivities: ["reading", "listening", "recall"],
+    explanation:
+      "Melengkapi sapaan dasar agar siap berkomunikasi sopan dalam percakapan harian.",
+    sampleWords: [
+      { kana: "いいえ", romaji: "iie", meaningId: "tidak" },
+      { kana: "おねがい", romaji: "onegai", meaningId: "tolong" },
+      { kana: "げんき", romaji: "genki", meaningId: "sehat" },
+      { kana: "わかります", romaji: "wakarimasu", meaningId: "mengerti" },
+    ],
+  },
+
+  // Chapter 5 — Perkenalan Diri & Keluarga (order 17..18)
+  {
     id: "vocab-u03",
     materialId: "vocabulary",
     chapterId: "vocab-ch2",
-    order: 3,
+    order: 17,
     title: "Ungkapan Perkenalan",
     subtitle: "Menyebut nama dan berterima kasih",
     canDoObjective:
@@ -164,7 +500,7 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
     id: "vocab-u04",
     materialId: "vocabulary",
     chapterId: "vocab-ch2",
-    order: 4,
+    order: 18,
     title: "Anggota Keluarga",
     subtitle: "Istilah dasar keluarga inti",
     canDoObjective:
@@ -187,11 +523,13 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
       { kana: "あに", romaji: "ani", meaningId: "kakak laki-laki" },
     ],
   },
+
+  // Chapter 6 — Makanan & Minuman (order 19..20)
   {
     id: "vocab-u05",
     materialId: "vocabulary",
     chapterId: "vocab-ch3",
-    order: 5,
+    order: 19,
     title: "Makanan & Minuman Lokal",
     subtitle: "Kosakata meja makan dalam Hiragana",
     canDoObjective:
@@ -218,12 +556,12 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
     id: "vocab-u06",
     materialId: "vocabulary",
     chapterId: "vocab-ch3",
-    order: 6,
+    order: 20,
     title: "Menu Kafe (Katakana)",
     subtitle: "Kata serapan makanan & minuman",
     canDoObjective:
       "Mampu membaca dan mendengarkan kata serapan Katakana lengkap dengan vokal panjang (ー).",
-    prerequisiteUnitIds: ["vocab-u05", "kata-u17"],
+    prerequisiteUnitIds: ["vocab-k05", "kata-u17"],
     targetItemIds: [
       "vocab-koohii",
       "vocab-pan",
@@ -241,11 +579,13 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
       { kana: "ジュース", romaji: "jūsu", meaningId: "jus" },
     ],
   },
+
+  // Chapter 7 — Kehidupan Sehari-hari & Waktu (order 21..22)
   {
     id: "vocab-u07",
     materialId: "vocabulary",
     chapterId: "vocab-ch4",
-    order: 7,
+    order: 21,
     title: "Waktu dalam Hari",
     subtitle: "Pagi, siang, malam, hari ini & besok",
     canDoObjective:
@@ -272,7 +612,7 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
     id: "vocab-u08",
     materialId: "vocabulary",
     chapterId: "vocab-ch4",
-    order: 8,
+    order: 22,
     title: "Aktivitas Rutin Harian",
     subtitle: "Tidur, bangun, makan, minum & sekolah",
     canDoObjective:
@@ -295,11 +635,13 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
       { kana: "がっこう", romaji: "gakkō", meaningId: "sekolah" },
     ],
   },
+
+  // Chapter 8 — Waktu Luang & Transportasi (order 23..24)
   {
     id: "vocab-u09",
     materialId: "vocabulary",
     chapterId: "vocab-ch5",
-    order: 9,
+    order: 23,
     title: "Hobi & Waktu Luang",
     subtitle: "Film, musik, memasak & jalan santai",
     canDoObjective:
@@ -326,7 +668,7 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
     id: "vocab-u10",
     materialId: "vocabulary",
     chapterId: "vocab-ch5",
-    order: 10,
+    order: 24,
     title: "Transportasi Umum",
     subtitle: "Kereta, stasiun, mobil, bus & taksi",
     canDoObjective:
@@ -349,16 +691,18 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
       { kana: "タクシー", romaji: "takushī", meaningId: "taksi" },
     ],
   },
+
+  // Chapter 9 — Berbelanja & Angka Dasar (order 25..26)
   {
     id: "vocab-u11",
     materialId: "vocabulary",
     chapterId: "vocab-ch6",
-    order: 11,
+    order: 25,
     title: "Angka Dasar 1–5",
     subtitle: "Hitungan paling sering dalam belanja",
     canDoObjective:
       "Mampu mengenali tulisan dan pelafalan angka 1 sampai 5 secara cepat.",
-    prerequisiteUnitIds: ["vocab-u08"],
+    prerequisiteUnitIds: ["vocab-u02", "hira-u11"],
     targetItemIds: [
       "vocab-ichi",
       "vocab-ni",
@@ -380,12 +724,12 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
     id: "vocab-u12",
     materialId: "vocabulary",
     chapterId: "vocab-ch6",
-    order: 12,
+    order: 26,
     title: "Belanja & Toko Modern",
     subtitle: "Uang, tas, sepatu, minimarket & supermarket",
     canDoObjective:
       "Mampu membaca istilah belanja harian termasuk コンビニ dan スーパー.",
-    prerequisiteUnitIds: ["vocab-u11", "kata-u17"],
+    prerequisiteUnitIds: ["vocab-u11", "hira-u12", "vocab-k05", "kata-u17"],
     targetItemIds: [
       "vocab-okane",
       "vocab-kaban",
@@ -403,16 +747,18 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
       { kana: "スーパー", romaji: "sūpā", meaningId: "supermarket" },
     ],
   },
+
+  // Chapter 10 — Lingkungan & Tempat (order 27..28)
   {
     id: "vocab-u13",
     materialId: "vocabulary",
     chapterId: "vocab-ch7",
-    order: 13,
+    order: 27,
     title: "Fasilitas Umum & Tempat",
     subtitle: "Rumah sakit, bank, taman, toko & kamar",
     canDoObjective:
       "Mampu membaca dan membedakan nama tempat umum sehari-hari.",
-    prerequisiteUnitIds: ["vocab-u12", "hira-u16"],
+    prerequisiteUnitIds: ["vocab-u09", "hira-u16"],
     targetItemIds: [
       "vocab-byouin",
       "vocab-ginkou",
@@ -434,12 +780,12 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
     id: "vocab-u14",
     materialId: "vocabulary",
     chapterId: "vocab-ch7",
-    order: 14,
+    order: 28,
     title: "Alam & Cuaca Dasar",
     subtitle: "Gunung, sungai, langit, hujan & salju",
     canDoObjective:
       "Mampu mengenali lima kata dua huruf penting terkait alam dan cuaca.",
-    prerequisiteUnitIds: ["vocab-u13"],
+    prerequisiteUnitIds: ["vocab-u02"],
     targetItemIds: [
       "vocab-yama",
       "vocab-kawa",
@@ -457,11 +803,13 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
       { kana: "ゆき", romaji: "yuki", meaningId: "salju" },
     ],
   },
+
+  // Chapter 11 — Pekerjaan & Aktivitas (order 29..30)
   {
     id: "vocab-u15",
     materialId: "vocabulary",
     chapterId: "vocab-ch8",
-    order: 15,
+    order: 29,
     title: "Dunia Kerja & Sekolah",
     subtitle: "Pekerjaan, kantor, guru, pelajar & belajar",
     canDoObjective:
@@ -488,7 +836,7 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
     id: "vocab-u16",
     materialId: "vocabulary",
     chapterId: "vocab-ch8",
-    order: 16,
+    order: 30,
     title: "Perlengkapan Belajar & Kerja",
     subtitle: "Buku, pensil, telepon, laptop & catatan",
     canDoObjective:
@@ -511,16 +859,18 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
       { kana: "ノート", romaji: "nōto", meaningId: "buku catatan" },
     ],
   },
+
+  // Chapter 12 — Liburan & Perjalanan (order 31..32)
   {
     id: "vocab-u17",
     materialId: "vocabulary",
     chapterId: "vocab-ch9",
-    order: 17,
+    order: 31,
     title: "Persiapan Wisata",
     subtitle: "Perjalanan, foto, tiket, hotel & kamera",
     canDoObjective:
       "Mampu membaca istilah penting saat merencanakan perjalanan di Jepang.",
-    prerequisiteUnitIds: ["vocab-u15", "kata-u17"],
+    prerequisiteUnitIds: ["vocab-u15", "kata-u09"],
     targetItemIds: [
       "vocab-ryokou",
       "vocab-shashin",
@@ -542,12 +892,12 @@ export const VOCAB_UNITS: readonly UnitDefinition[] = [
     id: "vocab-u18",
     materialId: "vocabulary",
     chapterId: "vocab-ch9",
-    order: 18,
+    order: 32,
     title: "Menjelajah Jepang",
     subtitle: "Oleh-oleh, peta, Jepang, restoran & tiket acara",
     canDoObjective:
-      "Mampu menuntaskan seluruh 90 kosakata pemula A1 dengan membaca campuran Hiragana dan Katakana.",
-    prerequisiteUnitIds: ["vocab-u17"],
+      "Mampu menuntaskan seluruh kosakata pemula A1 dengan membaca campuran Hiragana dan Katakana.",
+    prerequisiteUnitIds: ["vocab-u17", "kata-u17"],
     targetItemIds: [
       "vocab-omiyage",
       "vocab-chizu",

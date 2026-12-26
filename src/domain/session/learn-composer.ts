@@ -1,4 +1,5 @@
-import { getKanaItemsByMaterial } from "@/content/registry";
+import { getKanaById, getKanaItemsByMaterial } from "@/content/registry";
+import { getKanaStrokeData } from "@/content/strokes";
 import type { KanaItem, UnitDefinition, VocabItem } from "@/content/types";
 import { VOCAB_ITEMS } from "@/content/vocabulary/items";
 import type {
@@ -12,6 +13,7 @@ import {
 import type {
   ExerciseOption,
   LearnExercise,
+  LearnHandwritingSlot,
   LearnSegment,
   LearnSessionPlan,
   PriorCompetencySnapshot,
@@ -603,6 +605,81 @@ export function buildVocabRecallChoiceExercise(
   };
 }
 
+function buildKanaHandwritingExposureExercise(
+  id: string,
+  segment: LearnSegment,
+  item: KanaItem,
+): LearnExercise | null {
+  const strokeData = getKanaStrokeData(item.char);
+  if (!strokeData) return null;
+
+  const slot: LearnHandwritingSlot = {
+    char: item.char,
+    romaji: item.romaji,
+    noteId: item.noteId,
+    strokeData,
+  };
+
+  return {
+    id,
+    segment,
+    kind: "handwriting_exposure",
+    competency: "handwriting",
+    activityType: "handwriting_tracing",
+    itemId: item.id,
+    itemType: "kana",
+    promptText: `Jiplak ringan karakter ${item.char} (${item.romaji}) untuk mengenal urutan goresan.`,
+    promptChar: item.char,
+    promptRomaji: item.romaji,
+    handwritingSlots: [slot],
+    audioText: getAudioText(item),
+    audioPath: item.audioPath,
+    expectedAnswer: item.char,
+    hintText: item.noteId,
+    explanationOnWrong: `Ikuti urutan goresan ${item.char} (${item.romaji}).`,
+  };
+}
+
+function buildVocabHandwritingExposureExercise(
+  id: string,
+  segment: LearnSegment,
+  vocab: VocabItem,
+): LearnExercise | null {
+  const slots: LearnHandwritingSlot[] = [];
+  for (const seg of vocab.segments) {
+    const strokeData = getKanaStrokeData(seg.char);
+    if (!strokeData) return null;
+    const kanaRef = getKanaById(seg.kanaItemId);
+    slots.push({
+      char: seg.char,
+      romaji: seg.romaji,
+      noteId: kanaRef?.noteId ?? vocab.noteId,
+      strokeData,
+    });
+  }
+  if (slots.length === 0) return null;
+
+  return {
+    id,
+    segment,
+    kind: "handwriting_exposure",
+    competency: "handwriting",
+    activityType: "handwriting_tracing",
+    itemId: vocab.id,
+    itemType: "vocab",
+    promptText: `Selingan menulis: jiplak kata ${vocab.kana} (${vocab.meaningId}).`,
+    promptChar: vocab.kana,
+    promptRomaji: vocab.romaji,
+    promptMeaning: vocab.meaningId,
+    handwritingSlots: slots,
+    audioText: vocab.audioText,
+    audioPath: vocab.audioPath,
+    expectedAnswer: vocab.kana,
+    hintText: vocab.noteId,
+    explanationOnWrong: `${vocab.kana} (${vocab.romaji}) berarti "${vocab.meaningId}".`,
+  };
+}
+
 function scoreRecallPriorityById(
   itemId: string,
   snapshotsByItem: Map<string, PriorCompetencySnapshot[]>,
@@ -791,6 +868,25 @@ export function composeLearnSession({
         ),
       );
     });
+
+    // Selingan menulis eksposur: 1 kata pendek (2-3 huruf bila tersedia)
+    const vocabExposureCandidate = [...introVocabItems].sort((a, b) => {
+      const aPreferred = a.segments.length >= 2 && a.segments.length <= 3 ? 0 : 1;
+      const bPreferred = b.segments.length >= 2 && b.segments.length <= 3 ? 0 : 1;
+      if (aPreferred !== bPreferred) return aPreferred - bPreferred;
+      return a.segments.length - b.segments.length;
+    });
+    for (const candidate of vocabExposureCandidate) {
+      const exposure = buildVocabHandwritingExposureExercise(
+        `${unit.id}-new-hw-${candidate.id}`,
+        "new_learning",
+        candidate,
+      );
+      if (exposure) {
+        newLearningExercises.push(exposure);
+        break;
+      }
+    }
 
     const mixedRaw: LearnExercise[] = [];
     shuffleWithRng(introVocabItems, rng).forEach((vocab, idx) => {
@@ -1031,6 +1127,21 @@ export function composeLearnSession({
         );
       }
     });
+  }
+
+  // Selingan menulis eksposur: hingga 2 karakter baru dari unit ini
+  let kanaExposureAdded = 0;
+  for (const item of introItems) {
+    if (kanaExposureAdded >= 2) break;
+    const exposure = buildKanaHandwritingExposureExercise(
+      `${unit.id}-new-hw-${kanaExposureAdded + 1}-${item.id}`,
+      "new_learning",
+      item,
+    );
+    if (exposure) {
+      newLearningExercises.push(exposure);
+      kanaExposureAdded += 1;
+    }
   }
 
   const mixedRaw: LearnExercise[] = [];

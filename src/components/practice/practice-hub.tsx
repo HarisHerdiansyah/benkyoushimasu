@@ -59,7 +59,9 @@ const MATERIAL_PAGE_SIZE = 4;
 
 export function PracticeHub({ state }: PracticeHubProps) {
   const [includeUnlearned, setIncludeUnlearned] = useState(false);
-  const [hwScript, setHwScript] = useState<"hiragana" | "katakana">("hiragana");
+  const [hwScript, setHwScript] = useState<
+    "hiragana" | "katakana" | "vocabulary"
+  >("hiragana");
   const [selectedMaterial, setSelectedMaterial] =
     useState<MaterialId>("hiragana");
   const [materialPage, setMaterialPage] = useState(1);
@@ -392,21 +394,27 @@ export function PracticeHub({ state }: PracticeHubProps) {
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="inline-flex rounded-lg border border-border bg-muted/50 p-0.5 text-xs">
-                      {(["hiragana", "katakana"] as const).map((script) => (
-                        <button
-                          key={script}
-                          type="button"
-                          onClick={() => setHwScript(script)}
-                          className={cn(
-                            "rounded-md px-2.5 py-1 font-medium transition-colors",
-                            hwScript === script
-                              ? "bg-background text-foreground shadow-2xs"
-                              : "text-muted-foreground hover:text-foreground",
-                          )}
-                        >
-                          {script === "hiragana" ? "Hiragana" : "Katakana"}
-                        </button>
-                      ))}
+                      {(["hiragana", "katakana", "vocabulary"] as const).map(
+                        (script) => (
+                          <button
+                            key={script}
+                            type="button"
+                            onClick={() => setHwScript(script)}
+                            className={cn(
+                              "rounded-md px-2.5 py-1 font-medium transition-colors",
+                              hwScript === script
+                                ? "bg-background text-foreground shadow-2xs"
+                                : "text-muted-foreground hover:text-foreground",
+                            )}
+                          >
+                            {script === "hiragana"
+                              ? "Hiragana"
+                              : script === "katakana"
+                                ? "Katakana"
+                                : "Kosakata"}
+                          </button>
+                        ),
+                      )}
                     </div>
                     <Badge variant="outline">Aktif · Rule-based</Badge>
                   </div>
@@ -795,12 +803,14 @@ export function PracticeHub({ state }: PracticeHubProps) {
                             <>
                               <div className="flex flex-wrap gap-1.5">
                                 {displayItems.map((vocab) => (
-                                  <span
+                                  <Link
                                     key={vocab.id}
-                                    className="font-jp rounded-md border border-border bg-background px-2 py-1 text-xs"
+                                    href={`/latihan/sesi?ability=handwriting&material=vocabulary&item=${vocab.id}&mode=copying`}
+                                    title={`Latih menulis ${vocab.kana} (${vocab.meaningId})`}
+                                    className="font-jp rounded-md border border-border bg-background px-2 py-1 text-xs transition-colors hover:border-primary/50 hover:text-primary"
                                   >
                                     {vocab.kana}
-                                  </span>
+                                  </Link>
                                 ))}
                               </div>
                               <div className="flex flex-wrap gap-1.5">
@@ -821,6 +831,12 @@ export function PracticeHub({ state }: PracticeHubProps) {
                                   className={buttonVariants({ size: "xs" })}
                                 >
                                   Ingatan
+                                </Link>
+                                <Link
+                                  href={`/latihan/sesi?ability=handwriting&material=vocabulary&topic=${topicParam}&scope=${scopeParam}&mode=copying`}
+                                  className={buttonVariants({ size: "xs" })}
+                                >
+                                  Menulis
                                 </Link>
                               </div>
                             </>

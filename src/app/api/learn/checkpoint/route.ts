@@ -26,12 +26,14 @@ const VALID_COMPETENCIES = new Set<LearnCompetency>([
   "recall",
   "reading",
   "listening",
+  "handwriting",
 ]);
 
 const VALID_SUPPORT_LEVELS = new Set<StagedEvidence["supportLevel"]>([
   "none",
   "hint",
   "romaji",
+  "tracing",
 ]);
 
 function isValidEvidence(value: unknown): value is StagedEvidence {

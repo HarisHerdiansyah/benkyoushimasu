@@ -16,6 +16,10 @@ import {
   Volume2,
   XCircle,
 } from "lucide-react";
+import {
+  WordHandwritingCanvas,
+  type WordHandwritingSummary,
+} from "@/components/activities/word-handwriting-canvas";
 import { ExitSessionDialog } from "@/components/learn/exit-session-dialog";
 import { ProgressiveRomajiWord } from "@/components/romaji/progressive-romaji-word";
 import { Badge } from "@/components/ui/badge";
@@ -428,40 +432,75 @@ export function LearnSessionRunner({
     ],
   );
 
+  const advanceWithoutFeedbackCheck = useCallback(
+    (nextEvidences: StagedEvidence[]) => {
+      const isLastInSegment = exerciseIndex >= activeExercises.length - 1;
+      resetCardState();
+
+      if (!isLastInSegment) {
+        setExerciseIndex((idx) => idx + 1);
+        return;
+      }
+
+      setExerciseIndex(0);
+      if (phase === "recall_run") {
+        setPhase("new_intro");
+      } else if (phase === "new_run") {
+        setPhase("mixed_intro");
+      } else if (phase === "mixed_run") {
+        void submitCheckpoint(nextEvidences, skippedRecall);
+      }
+    },
+    [
+      activeExercises.length,
+      exerciseIndex,
+      phase,
+      resetCardState,
+      skippedRecall,
+      submitCheckpoint,
+    ],
+  );
+
   const handleNext = useCallback(() => {
     if (!currentExercise || !feedback) return;
+    advanceWithoutFeedbackCheck(stagedEvidences);
+  }, [advanceWithoutFeedbackCheck, currentExercise, feedback, stagedEvidences]);
 
-    const isLastInSegment = exerciseIndex >= activeExercises.length - 1;
-    resetCardState();
+  const handleHandwritingExposureComplete = useCallback(
+    (summary: WordHandwritingSummary) => {
+      if (!currentExercise || currentExercise.kind !== "handwriting_exposure") {
+        return;
+      }
+      const evidence: StagedEvidence = {
+        exerciseId: currentExercise.id,
+        segment: currentExercise.segment,
+        itemId: currentExercise.itemId,
+        competency: "handwriting",
+        activityType: "handwriting_tracing",
+        isCorrect: summary.passed,
+        supportLevel: "tracing",
+        expectedAnswer: currentExercise.expectedAnswer,
+        givenAnswer: `${summary.overallScore}% (${summary.errorType})`,
+        confusedWithItemId: null,
+        responseTimeMs: summary.responseTimeMs,
+      };
+      const nextEvidences = [...stagedEvidences, evidence];
+      setStagedEvidences(nextEvidences);
+      advanceWithoutFeedbackCheck(nextEvidences);
+    },
+    [advanceWithoutFeedbackCheck, currentExercise, stagedEvidences],
+  );
 
-    if (!isLastInSegment) {
-      setExerciseIndex((idx) => idx + 1);
+  const handleHandwritingExposureSkip = useCallback(() => {
+    if (!currentExercise || currentExercise.kind !== "handwriting_exposure") {
       return;
     }
-
-    setExerciseIndex(0);
-    if (phase === "recall_run") {
-      setPhase("new_intro");
-    } else if (phase === "new_run") {
-      setPhase("mixed_intro");
-    } else if (phase === "mixed_run") {
-      void submitCheckpoint(stagedEvidences, skippedRecall);
-    }
-  }, [
-    activeExercises.length,
-    currentExercise,
-    exerciseIndex,
-    feedback,
-    phase,
-    resetCardState,
-    skippedRecall,
-    stagedEvidences,
-    submitCheckpoint,
-  ]);
+    advanceWithoutFeedbackCheck(stagedEvidences);
+  }, [advanceWithoutFeedbackCheck, currentExercise, stagedEvidences]);
 
   // Allow Enter key to advance after feedback is shown
   useEffect(() => {
-    if (!feedback) return;
+    if (!feedback || currentExercise?.kind === "handwriting_exposure") return;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -470,7 +509,7 @@ export function LearnSessionRunner({
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [feedback, handleNext]);
+  }, [currentExercise?.kind, feedback, handleNext]);
 
   const segmentStatus = (target: "recall" | "new" | "mixed") => {
     if (target === "recall") {
@@ -832,6 +871,37 @@ export function LearnSessionRunner({
           phase === "new_run" ||
           phase === "mixed_run") ? (
           <Card className="shadow-sm">
+            {currentExercise.kind === "handwriting_exposure" &&
+            currentExercise.handwritingSlots ? (
+              <CardContent className="space-y-4 p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant="outline">
+                    {phase === "recall_run"
+                      ? "Sesi Recall"
+                      : phase === "new_run"
+                        ? "Materi Baru"
+                        : "Latihan Campuran"}
+                  </Badge>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {exerciseIndex + 1} / {activeExercises.length}
+                  </span>
+                </div>
+                <WordHandwritingCanvas
+                  key={currentExercise.id}
+                  word={currentExercise.promptChar ?? currentExercise.expectedAnswer}
+                  romaji={currentExercise.promptRomaji ?? ""}
+                  meaningId={currentExercise.promptMeaning}
+                  audioText={currentExercise.audioText}
+                  audioPath={currentExercise.audioPath}
+                  slots={currentExercise.handwritingSlots}
+                  mode="tracing"
+                  isExposureOnly
+                  onCompleteAndNext={handleHandwritingExposureComplete}
+                  onSkip={handleHandwritingExposureSkip}
+                />
+              </CardContent>
+            ) : (
+              <>
             <CardHeader className="gap-3">
               <div className="flex items-center justify-between gap-2">
                 <Badge variant="outline">
@@ -1189,6 +1259,8 @@ export function LearnSessionRunner({
                 </div>
               ) : null}
             </CardContent>
+              </>
+            )}
           </Card>
         ) : null}
 

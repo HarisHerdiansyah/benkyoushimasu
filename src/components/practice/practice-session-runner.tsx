@@ -14,6 +14,10 @@ import {
   XCircle,
 } from "lucide-react";
 import { HandwritingCanvas } from "@/components/activities/handwriting-canvas";
+import {
+  WordHandwritingCanvas,
+  type WordHandwritingSummary,
+} from "@/components/activities/word-handwriting-canvas";
 import { ProgressiveRomajiWord } from "@/components/romaji/progressive-romaji-word";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -107,6 +111,7 @@ export function PracticeSessionRunner({
   const [showHint, setShowHint] = useState(
     () =>
       initialExercises[0]?.kind !== "handwriting" &&
+      initialExercises[0]?.kind !== "word_handwriting" &&
       initialExercises[0]?.recallStage === 1,
   );
   const [showAudioFallback, setShowAudioFallback] = useState(false);
@@ -273,6 +278,7 @@ export function PracticeSessionRunner({
       if (
         !currentExercise ||
         currentExercise.kind === "handwriting" ||
+        currentExercise.kind === "word_handwriting" ||
         feedback
       ) {
         return;
@@ -448,7 +454,11 @@ export function PracticeSessionRunner({
 
     if (currentIndex < exercises.length - 1) {
       const nextEx = exercises[currentIndex + 1];
-      setShowHint(nextEx.kind !== "handwriting" && nextEx.recallStage === 1);
+      setShowHint(
+        nextEx.kind !== "handwriting" &&
+          nextEx.kind !== "word_handwriting" &&
+          nextEx.recallStage === 1,
+      );
       setCurrentIndex((prev) => prev + 1);
       return;
     }
@@ -467,7 +477,9 @@ export function PracticeSessionRunner({
     setExercises(nextBatch);
     setBatchIndex(nextBatchIndex);
     setShowHint(
-      nextBatch[0]?.kind !== "handwriting" && nextBatch[0]?.recallStage === 1,
+      nextBatch[0]?.kind !== "handwriting" &&
+        nextBatch[0]?.kind !== "word_handwriting" &&
+        nextBatch[0]?.recallStage === 1,
     );
     setCurrentIndex(0);
   }, [
@@ -481,6 +493,40 @@ export function PracticeSessionRunner({
     learnedItemIds,
     recentErrorsByItem,
   ]);
+
+  const handleWordHandwritingCompleteAndNext = useCallback(
+    (summary: WordHandwritingSummary) => {
+      if (!currentExercise || currentExercise.kind !== "word_handwriting") {
+        return;
+      }
+
+      const supportLevel: "none" | "hint" | "tracing" | "copying" =
+        currentExercise.mode === "tracing"
+          ? "tracing"
+          : currentExercise.mode === "copying"
+            ? "copying"
+            : summary.usedPeek
+              ? "hint"
+              : "none";
+
+      setCompletedCount((prev) => prev + 1);
+
+      void persistEvidence({
+        itemId: currentExercise.itemId,
+        competency: "handwriting",
+        activityType: currentExercise.activityType,
+        isCorrect: summary.passed,
+        supportLevel,
+        expectedAnswer: currentExercise.word,
+        givenAnswer: `${summary.overallScore}% (${summary.errorType})`,
+        errorType: summary.passed ? undefined : summary.errorType,
+        responseTimeMs: summary.responseTimeMs,
+      });
+
+      handleAdvance();
+    },
+    [currentExercise, handleAdvance, persistEvidence],
+  );
 
   useEffect(() => {
     if (!feedback) return;
@@ -599,6 +645,20 @@ export function PracticeSessionRunner({
                   mode={currentExercise.mode}
                   onEvaluated={handleHandwritingEvaluated}
                   onNext={handleAdvance}
+                />
+              </CardContent>
+            ) : currentExercise.kind === "word_handwriting" ? (
+              <CardContent className="p-5 sm:p-6">
+                <WordHandwritingCanvas
+                  key={`${currentExercise.id}-${activeMode}`}
+                  word={currentExercise.word}
+                  romaji={currentExercise.romaji}
+                  meaningId={currentExercise.meaningId}
+                  audioText={currentExercise.audioText}
+                  audioPath={currentExercise.audioPath}
+                  slots={currentExercise.slots}
+                  mode={currentExercise.mode}
+                  onCompleteAndNext={handleWordHandwritingCompleteAndNext}
                 />
               </CardContent>
             ) : (

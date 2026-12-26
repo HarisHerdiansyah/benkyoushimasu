@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getKanaById, getUnitById } from "@/content/registry";
+import { getKanaStrokeData } from "@/content/strokes";
 import {
   VOCAB_CHAPTERS,
   VOCAB_UNITS,
@@ -36,25 +37,25 @@ function collectTransitivePrereqKana(unitId: string): Set<string> {
 }
 
 describe("content/vocabulary catalog", () => {
-  it("contains 90 unique vocabulary items across 9 chapters and 18 units", () => {
-    expect(VOCAB_ITEMS.length).toBe(90);
-    expect(VOCAB_CHAPTERS.length).toBe(9);
-    expect(VOCAB_UNITS.length).toBe(18);
+  it("contains 160 unique vocabulary items across 12 chapters and 32 units", () => {
+    expect(VOCAB_ITEMS.length).toBe(160);
+    expect(VOCAB_CHAPTERS.length).toBe(12);
+    expect(VOCAB_UNITS.length).toBe(32);
 
     const vocabIds = new Set(VOCAB_ITEMS.map((v) => v.id));
-    expect(vocabIds.size).toBe(90);
+    expect(vocabIds.size).toBe(160);
 
     const unitIds = new Set(VOCAB_UNITS.map((u) => u.id));
-    expect(unitIds.size).toBe(18);
+    expect(unitIds.size).toBe(32);
 
     const mappedUnits = VOCAB_CHAPTERS.flatMap((c) => c.unitIds);
-    expect(mappedUnits.length).toBe(18);
+    expect(mappedUnits.length).toBe(32);
     for (const id of mappedUnits) {
       expect(unitIds.has(id)).toBe(true);
     }
   });
 
-  it("has valid segments, matching requiredKanaIds, and valid confusionIds", () => {
+  it("has valid segments, matching requiredKanaIds, valid confusionIds, and full stroke coverage", () => {
     const vocabIds = new Set(VOCAB_ITEMS.map((v) => v.id));
 
     for (const vocab of VOCAB_ITEMS) {
@@ -66,6 +67,10 @@ describe("content/vocabulary catalog", () => {
           getKanaById(seg.kanaItemId),
           `Segmen kana '${seg.kanaItemId}' tidak ditemukan pada ${vocab.id}`,
         ).toBeDefined();
+        expect(
+          getKanaStrokeData(seg.char),
+          `Data goresan '${seg.char}' tidak ditemukan pada ${vocab.id}`,
+        ).not.toBeNull();
       }
 
       const uniqueSegmentIds = Array.from(
@@ -88,7 +93,10 @@ describe("content/vocabulary catalog", () => {
       const allowedKana = collectTransitivePrereqKana(unit.id);
       for (const vocabId of unit.targetItemIds) {
         const vocab = byId.get(vocabId);
-        expect(vocab, `Vocab '${vocabId}' tidak ditemukan di ${unit.id}`).toBeDefined();
+        expect(
+          vocab,
+          `Vocab '${vocabId}' tidak ditemukan di ${unit.id}`,
+        ).toBeDefined();
         coveredVocab.add(vocabId);
 
         for (const kanaId of vocab!.requiredKanaIds) {
@@ -100,6 +108,16 @@ describe("content/vocabulary catalog", () => {
       }
     }
 
-    expect(coveredVocab.size).toBe(90);
+    expect(coveredVocab.size).toBe(160);
+  });
+
+  it("unlocks early Hiragana and Katakana vocab units progressively before chapter end", () => {
+    const vocabH02 = getUnitById("vocab-h02")!;
+    expect(vocabH02.prerequisiteUnitIds).toContain("hira-u02");
+    expect(vocabH02.prerequisiteUnitIds).not.toContain("hira-u10");
+
+    const vocabK01 = getUnitById("vocab-k01")!;
+    expect(vocabK01.prerequisiteUnitIds).toContain("kata-u03");
+    expect(vocabK01.prerequisiteUnitIds).not.toContain("kata-u17");
   });
 });

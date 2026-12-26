@@ -260,4 +260,52 @@ describe("Practice Session Composer", () => {
     ).toBe(5);
     expect(listeningBatch.filter((ex) => ex.isReinforcement).length).toBe(1);
   });
+
+  it("menyusun batch Menulis Tangan Kosakata (word_handwriting) beserta target itemId & scope='learned'", () => {
+    const batch = composePracticeBatch({
+      config: {
+        ability: "handwriting",
+        material: "vocabulary",
+        scope: "learned",
+        handwritingMode: "copying",
+        includeReinforcement: true,
+      },
+      competencySnapshots: [],
+      learnedItemIds: ["vocab-ai", "vocab-ie", "vocab-neko"],
+      batchSize: 6,
+      seed: 303,
+    });
+
+    expect(batch).toHaveLength(6);
+    const wordHw = batch.filter((ex) => ex.kind === "word_handwriting");
+    expect(wordHw).toHaveLength(5);
+    expect(batch.filter((ex) => ex.isReinforcement)).toHaveLength(1);
+
+    const allowed = new Set(["vocab-ai", "vocab-ie", "vocab-neko"]);
+    for (const ex of wordHw) {
+      expect(allowed.has(ex.itemId)).toBe(true);
+      if (ex.kind === "word_handwriting") {
+        expect(ex.slots.length).toBeGreaterThanOrEqual(2);
+        expect(ex.mode).toBe("copying");
+      }
+    }
+
+    const targeted = composePracticeBatch({
+      config: {
+        ability: "handwriting",
+        material: "vocabulary",
+        itemId: "vocab-ai",
+        handwritingMode: "free_recall",
+        includeReinforcement: false,
+      },
+      competencySnapshots: [],
+      batchSize: 3,
+      seed: 404,
+    });
+    expect(targeted).toHaveLength(3);
+    for (const ex of targeted) {
+      expect(ex.itemId).toBe("vocab-ai");
+      expect(ex.kind).toBe("word_handwriting");
+    }
+  });
 });

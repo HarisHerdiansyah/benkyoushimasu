@@ -293,12 +293,15 @@ export async function commitLearnCheckpoint(
         });
       }
 
-      // 3. Group evidences by (itemId, competency) & batch-load state
+      // 3. Group non-tracing mastery evidences by (itemId, competency) & batch-load state
+      const masteryEvidences = input.evidences.filter(
+        (ev) => ev.supportLevel !== "tracing",
+      );
       const groups = new Map<
         string,
         { itemId: string; competency: LearnCompetency; items: StagedEvidence[] }
       >();
-      for (const ev of input.evidences) {
+      for (const ev of masteryEvidences) {
         const key = `${ev.itemId}:${ev.competency}`;
         const existingGroup = groups.get(key);
         if (existingGroup) {
@@ -314,7 +317,7 @@ export async function commitLearnCheckpoint(
 
       const groupIds = Array.from(groups.keys());
       const uniqueItemIds = Array.from(
-        new Set(input.evidences.map((ev) => ev.itemId)),
+        new Set(masteryEvidences.map((ev) => ev.itemId)),
       );
 
       type MutableErrorPattern = {
@@ -466,9 +469,8 @@ export async function commitLearnCheckpoint(
         }
 
         // 4. Update error patterns & recovery streaks in memory, then batch write
-        const { errorDeltas, correctSignals } = aggregateErrorPatterns(
-          input.evidences,
-        );
+        const { errorDeltas, correctSignals } =
+          aggregateErrorPatterns(masteryEvidences);
 
         for (const delta of errorDeltas) {
           const existingPattern = patternsById.get(delta.id);
@@ -576,8 +578,8 @@ export async function commitLearnCheckpoint(
         },
       });
 
-      const totalAnswered = input.evidences.length;
-      const correctCount = input.evidences.filter((ev) => ev.isCorrect).length;
+      const totalAnswered = masteryEvidences.length;
+      const correctCount = masteryEvidences.filter((ev) => ev.isCorrect).length;
       const accuracyPercent =
         totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
 

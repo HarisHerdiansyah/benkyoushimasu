@@ -31,6 +31,10 @@ interface HandwritingCanvasProps {
   noteId: string;
   strokeData: KanaStrokeData;
   mode: HandwritingMode;
+  nextButtonLabel?: string;
+  hideRomaji?: boolean;
+  onSkip?: () => void;
+  skipLabel?: string;
   onEvaluated: (result: {
     evaluation: HandwritingEvaluation;
     usedPeek: boolean;
@@ -131,6 +135,10 @@ export function HandwritingCanvas({
   noteId,
   strokeData,
   mode,
+  nextButtonLabel = "Lanjut",
+  hideRomaji = false,
+  onSkip,
+  skipLabel = "Lewati",
   onEvaluated,
   onNext,
 }: HandwritingCanvasProps) {
@@ -364,9 +372,15 @@ export function HandwritingCanvas({
 
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-2xl font-bold text-primary">
-                {romaji}
-              </span>
+              {!hideRomaji || usedPeek || evaluation ? (
+                <span className="font-mono text-2xl font-bold text-primary">
+                  {romaji}
+                </span>
+              ) : (
+                <span className="font-mono text-xl font-semibold text-muted-foreground">
+                  Tulis dari ingatan
+                </span>
+              )}
               <Badge variant="outline">
                 {mode === "tracing"
                   ? "Menjiplak"
@@ -502,7 +516,22 @@ export function HandwritingCanvas({
       {/* Action / Evaluation Feedback */}
       {!evaluation ? (
         <div className="flex items-center justify-between gap-3 pt-1">
-          <p className="hidden text-xs text-muted-foreground sm:block">{noteId}</p>
+          <div className="flex items-center gap-2">
+            {onSkip ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onSkip}
+                className="text-muted-foreground"
+              >
+                {skipLabel}
+              </Button>
+            ) : null}
+            <p className="hidden text-xs text-muted-foreground sm:block">
+              {noteId}
+            </p>
+          </div>
           <Button
             type="button"
             onClick={handleEvaluate}
@@ -584,7 +613,7 @@ export function HandwritingCanvas({
               onClick={onNext}
               className="w-full sm:w-auto"
             >
-              Lanjut
+              {nextButtonLabel}
               <ArrowRight className="size-3.5" />
             </Button>
           </div>

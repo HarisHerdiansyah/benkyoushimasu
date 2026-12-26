@@ -34,23 +34,23 @@ export const VOCAB_ITEMS: readonly VocabItem[] = [
   // =========================================================================
   // Chapter 1 — Salam & Kata Pertama (vocab-u01, vocab-u02)
   // =========================================================================
-  makeVocab("vocab-ai", "cinta / kasih sayang", "Salam & Ungkapan Dasar", "hiragana", "ai", [
+  makeVocab("vocab-ai", "cinta / kasih sayang", "Kosakata Dasar Hiragana I", "hiragana", "ai", [
     { char: "あ", romaji: "a", kanaItemId: "hira-a" },
     { char: "い", romaji: "i", kanaItemId: "hira-i" },
   ], "Salah satu kata paling dasar dari gabungan dua vokal.", ["vocab-ao", "vocab-au", "vocab-ie"]),
-  makeVocab("vocab-ie", "rumah", "Salam & Ungkapan Dasar", "hiragana", "ie", [
+  makeVocab("vocab-ie", "rumah", "Kosakata Dasar Hiragana I", "hiragana", "ie", [
     { char: "い", romaji: "i", kanaItemId: "hira-i" },
     { char: "え", romaji: "e", kanaItemId: "hira-e" },
   ], "Ucapkan pendek dan jelas: i-e.", ["vocab-ue", "vocab-ai", "vocab-ao"]),
-  makeVocab("vocab-ue", "atas", "Salam & Ungkapan Dasar", "hiragana", "ue", [
+  makeVocab("vocab-ue", "atas", "Kosakata Dasar Hiragana I", "hiragana", "ue", [
     { char: "う", romaji: "u", kanaItemId: "hira-u" },
     { char: "え", romaji: "e", kanaItemId: "hira-e" },
   ], "Lawan katanya adalah した (bawah).", ["vocab-ie", "vocab-au", "vocab-ai"]),
-  makeVocab("vocab-ao", "biru", "Salam & Ungkapan Dasar", "hiragana", "ao", [
+  makeVocab("vocab-ao", "biru", "Kosakata Dasar Hiragana I", "hiragana", "ao", [
     { char: "あ", romaji: "a", kanaItemId: "hira-a" },
     { char: "お", romaji: "o", kanaItemId: "hira-o" },
   ], "Bandingkan bentuk あ dan お dengan saksama.", ["vocab-ai", "vocab-au", "vocab-ie"]),
-  makeVocab("vocab-au", "bertemu", "Salam & Ungkapan Dasar", "hiragana", "au", [
+  makeVocab("vocab-au", "bertemu", "Kosakata Dasar Hiragana I", "hiragana", "au", [
     { char: "あ", romaji: "a", kanaItemId: "hira-a" },
     { char: "う", romaji: "u", kanaItemId: "hira-u" },
   ], "Kata kerja dasar yang berarti bertemu dengan seseorang.", ["vocab-ao", "vocab-ai", "vocab-ue"]),
@@ -524,4 +524,360 @@ export const VOCAB_ITEMS: readonly VocabItem[] = [
     { char: "ッ", romaji: "t", kanaItemId: "kata-sokuon" },
     { char: "ト", romaji: "to", kanaItemId: "kata-to" },
   ], "Mengandung sokuon ッ Katakana untuk konsonan ganda 'tt'.", ["vocab-kippu", "vocab-resutoran", "vocab-hoteru"]),
+
+  // =========================================================================
+  // Kosakata Dasar Hiragana I (vocab-h02..vocab-h05 — +20 kata bertahap)
+  // =========================================================================
+  // Baris K (hira-u02)
+  makeVocab("vocab-aka", "merah", "Kosakata Dasar Hiragana I", "hiragana", "aka", [
+    { char: "あ", romaji: "a", kanaItemId: "hira-a" },
+    { char: "か", romaji: "ka", kanaItemId: "hira-ka" },
+  ], "Nama warna dasar dari gabungan vokal dan baris K.", ["vocab-aki", "vocab-ao", "vocab-kao"]),
+  makeVocab("vocab-aki", "musim gugur", "Kosakata Dasar Hiragana I", "hiragana", "aki", [
+    { char: "あ", romaji: "a", kanaItemId: "hira-a" },
+    { char: "き", romaji: "ki", kanaItemId: "hira-ki" },
+  ], "Salah satu dari empat musim di Jepang.", ["vocab-aka", "vocab-ike", "vocab-eki"]),
+  makeVocab("vocab-kao", "wajah", "Kosakata Dasar Hiragana I", "hiragana", "kao", [
+    { char: "か", romaji: "ka", kanaItemId: "hira-ka" },
+    { char: "お", romaji: "o", kanaItemId: "hira-o" },
+  ], "Latih perpindahan dari か ke お tanpa tertukar dengan あ.", ["vocab-aka", "vocab-koe", "vocab-ao"]),
+  makeVocab("vocab-ike", "kolam", "Kosakata Dasar Hiragana I", "hiragana", "ike", [
+    { char: "い", romaji: "i", kanaItemId: "hira-i" },
+    { char: "け", romaji: "ke", kanaItemId: "hira-ke" },
+  ], "Bandingkan いけ (kolam) dengan えき (stasiun).", ["vocab-aki", "vocab-eki", "vocab-ie"]),
+  makeVocab("vocab-koe", "suara", "Kosakata Dasar Hiragana I", "hiragana", "koe", [
+    { char: "こ", romaji: "ko", kanaItemId: "hira-ko" },
+    { char: "え", romaji: "e", kanaItemId: "hira-e" },
+  ], "Berarti suara manusia atau binatang.", ["vocab-kao", "vocab-ie", "vocab-ue"]),
+
+  // Baris S (hira-u03)
+  makeVocab("vocab-sushi", "sushi", "Kosakata Dasar Hiragana I", "hiragana", "sushi", [
+    { char: "す", romaji: "su", kanaItemId: "hira-su" },
+    { char: "し", romaji: "shi", kanaItemId: "hira-shi" },
+  ], "Makanan khas Jepang dari nasi cuka dan lauk.", ["vocab-isu", "vocab-ushi", "vocab-ashi"]),
+  makeVocab("vocab-isu", "kursi", "Kosakata Dasar Hiragana I", "hiragana", "isu", [
+    { char: "い", romaji: "i", kanaItemId: "hira-i" },
+    { char: "す", romaji: "su", kanaItemId: "hira-su" },
+  ], "Benda dasar di kelas atau ruang makan.", ["vocab-sushi", "vocab-ushi", "vocab-asa"]),
+  makeVocab("vocab-kasa", "payung", "Kosakata Dasar Hiragana I", "hiragana", "kasa", [
+    { char: "か", romaji: "ka", kanaItemId: "hira-ka" },
+    { char: "さ", romaji: "sa", kanaItemId: "hira-sa" },
+  ], "Sangat berguna dihafalkan bersama あめ (hujan).", ["vocab-asa", "vocab-aka", "vocab-ashi"]),
+  makeVocab("vocab-ashi", "kaki", "Kosakata Dasar Hiragana I", "hiragana", "ashi", [
+    { char: "あ", romaji: "a", kanaItemId: "hira-a" },
+    { char: "し", romaji: "shi", kanaItemId: "hira-shi" },
+  ], "Perhatikan bunyi し tetap dibaca lembut 'shi'.", ["vocab-ushi", "vocab-kasa", "vocab-aki"]),
+  makeVocab("vocab-ushi", "sapi", "Kosakata Dasar Hiragana I", "hiragana", "ushi", [
+    { char: "う", romaji: "u", kanaItemId: "hira-u" },
+    { char: "し", romaji: "shi", kanaItemId: "hira-shi" },
+  ], "Bandingkan うし (sapi) dengan あし (kaki).", ["vocab-ashi", "vocab-sushi", "vocab-isu"]),
+
+  // Baris T (hira-u04)
+  makeVocab("vocab-kuchi", "mulut", "Kosakata Dasar Hiragana I", "hiragana", "kuchi", [
+    { char: "く", romaji: "ku", kanaItemId: "hira-ku" },
+    { char: "ち", romaji: "chi", kanaItemId: "hira-chi" },
+  ], "Bagian tubuh; perhatikan ち dibaca 'chi'.", ["vocab-kutsu", "vocab-te", "vocab-ichi"]),
+  makeVocab("vocab-te", "tangan", "Kosakata Dasar Hiragana I", "hiragana", "te", [
+    { char: "て", romaji: "te", kanaItemId: "hira-te" },
+  ], "Kata satu huruf yang sangat sering dipakai sehari-hari.", ["vocab-kuchi", "vocab-uta", "vocab-me"]),
+  makeVocab("vocab-tokei", "jam / arloji", "Kosakata Dasar Hiragana I", "hiragana", "tokei", [
+    { char: "と", romaji: "to", kanaItemId: "hira-to" },
+    { char: "け", romaji: "ke", kanaItemId: "hira-ke" },
+    { char: "い", romaji: "i", kanaItemId: "hira-i" },
+  ], "Gabungan けい umumnya diucapkan panjang 'kē'.", ["vocab-ike", "vocab-koe", "vocab-kuchi"]),
+  makeVocab("vocab-chikatetsu", "kereta bawah tanah", "Kosakata Dasar Hiragana I", "hiragana", "chikatetsu", [
+    { char: "ち", romaji: "chi", kanaItemId: "hira-chi" },
+    { char: "か", romaji: "ka", kanaItemId: "hira-ka" },
+    { char: "て", romaji: "te", kanaItemId: "hira-te" },
+    { char: "つ", romaji: "tsu", kanaItemId: "hira-tsu" },
+  ], "Latihan membaca ち, て, dan つ dalam satu kata utuh.", ["vocab-densha", "vocab-kutsu", "vocab-tokei"]),
+  makeVocab("vocab-uta", "lagu", "Kosakata Dasar Hiragana I", "hiragana", "uta", [
+    { char: "う", romaji: "u", kanaItemId: "hira-u" },
+    { char: "た", romaji: "ta", kanaItemId: "hira-ta" },
+  ], "Kata dasar untuk nyanyian atau lagu.", ["vocab-te", "vocab-ashita", "vocab-ushi"]),
+
+  // Baris N (hira-u05)
+  makeVocab("vocab-neko", "kucing", "Kosakata Dasar Hiragana I", "hiragana", "neko", [
+    { char: "ね", romaji: "ne", kanaItemId: "hira-ne" },
+    { char: "こ", romaji: "ko", kanaItemId: "hira-ko" },
+  ], "Kata favorit pemula untuk membedakan ね dan ぬ.", ["vocab-inu", "vocab-natsu", "vocab-niku"]),
+  makeVocab("vocab-inu", "anjing", "Kosakata Dasar Hiragana I", "hiragana", "inu", [
+    { char: "い", romaji: "i", kanaItemId: "hira-i" },
+    { char: "ぬ", romaji: "nu", kanaItemId: "hira-nu" },
+  ], "Perhatikan simpul melingkar khas huruf ぬ.", ["vocab-neko", "vocab-isu", "vocab-niku"]),
+  makeVocab("vocab-natsu", "musim panas", "Kosakata Dasar Hiragana I", "hiragana", "natsu", [
+    { char: "な", romaji: "na", kanaItemId: "hira-na" },
+    { char: "つ", romaji: "tsu", kanaItemId: "hira-tsu" },
+  ], "Lengkapi pasangan musim bersama あき (gugur).", ["vocab-neko", "vocab-kuni", "vocab-fuyu"]),
+  makeVocab("vocab-kuni", "negara", "Kosakata Dasar Hiragana I", "hiragana", "kuni", [
+    { char: "く", romaji: "ku", kanaItemId: "hira-ku" },
+    { char: "に", romaji: "ni", kanaItemId: "hira-ni" },
+  ], "Dalam percakapan sopan sering dipakai おくに.", ["vocab-niku", "vocab-kuchi", "vocab-inu"]),
+  makeVocab("vocab-niku", "daging", "Kosakata Dasar Hiragana I", "hiragana", "niku", [
+    { char: "に", romaji: "ni", kanaItemId: "hira-ni" },
+    { char: "く", romaji: "ku", kanaItemId: "hira-ku" },
+  ], "Kebalikan urutan suku kata dari くに (negara).", ["vocab-kuni", "vocab-sakana", "vocab-neko"]),
+
+  // =========================================================================
+  // Kosakata Dasar Hiragana II (vocab-h06..vocab-h09 — +20 kata bertahap)
+  // =========================================================================
+  // Baris H (hira-u06)
+  makeVocab("vocab-hana", "bunga", "Kosakata Dasar Hiragana II", "hiragana", "hana", [
+    { char: "は", romaji: "ha", kanaItemId: "hira-ha" },
+    { char: "な", romaji: "na", kanaItemId: "hira-na" },
+  ], "Dapat juga berarti hidung tergantung konteks.", ["vocab-hashi", "vocab-hito", "vocab-natsu"]),
+  makeVocab("vocab-hito", "orang", "Kosakata Dasar Hiragana II", "hiragana", "hito", [
+    { char: "ひ", romaji: "hi", kanaItemId: "hira-hi" },
+    { char: "と", romaji: "to", kanaItemId: "hira-to" },
+  ], "Salah satu kata benda paling dasar dalam bahasa Jepang.", ["vocab-hoshi", "vocab-hana", "vocab-fune"]),
+  makeVocab("vocab-fune", "kapal / perahu", "Kosakata Dasar Hiragana II", "hiragana", "fune", [
+    { char: "ふ", romaji: "fu", kanaItemId: "hira-fu" },
+    { char: "ね", romaji: "ne", kanaItemId: "hira-ne" },
+  ], "Lafalkan ふ lembut antara 'f' dan 'h'.", ["vocab-neko", "vocab-hito", "vocab-fuyu"]),
+  makeVocab("vocab-hoshi", "bintang", "Kosakata Dasar Hiragana II", "hiragana", "hoshi", [
+    { char: "ほ", romaji: "ho", kanaItemId: "hira-ho" },
+    { char: "し", romaji: "shi", kanaItemId: "hira-shi" },
+  ], "Bandingkan ほ (dua garis datar) dengan は (satu garis datar).", ["vocab-hashi", "vocab-hito", "vocab-hana"]),
+  makeVocab("vocab-hashi", "sumpit / jembatan", "Kosakata Dasar Hiragana II", "hiragana", "hashi", [
+    { char: "は", romaji: "ha", kanaItemId: "hira-ha" },
+    { char: "し", romaji: "shi", kanaItemId: "hira-shi" },
+  ], "Sering dipakai di meja makan (sumpit) atau petunjuk jalan (jembatan).", ["vocab-hoshi", "vocab-hana", "vocab-ashi"]),
+
+  // Baris M (hira-u07)
+  makeVocab("vocab-umi", "laut", "Kosakata Dasar Hiragana II", "hiragana", "umi", [
+    { char: "う", romaji: "u", kanaItemId: "hira-u" },
+    { char: "み", romaji: "mi", kanaItemId: "hira-mi" },
+  ], "Kata pendek dua huruf untuk alam laut.", ["vocab-mimi", "vocab-ame", "vocab-kami"]),
+  makeVocab("vocab-mimi", "telinga", "Kosakata Dasar Hiragana II", "hiragana", "mimi", [
+    { char: "み", romaji: "mi", kanaItemId: "hira-mi" },
+    { char: "み", romaji: "mi", kanaItemId: "hira-mi" },
+  ], "Pengulangan huruf み yang mudah diingat dan ditulis.", ["vocab-umi", "vocab-me", "vocab-kami"]),
+  makeVocab("vocab-me", "mata", "Kosakata Dasar Hiragana II", "hiragana", "me", [
+    { char: "め", romaji: "me", kanaItemId: "hira-me" },
+  ], "Perhatikan め tidak memiliki simpul ekor seperti ぬ.", ["vocab-te", "vocab-mimi", "vocab-ame"]),
+  makeVocab("vocab-kami", "kertas / rambut", "Kosakata Dasar Hiragana II", "hiragana", "kami", [
+    { char: "か", romaji: "ka", kanaItemId: "hira-ka" },
+    { char: "み", romaji: "mi", kanaItemId: "hira-mi" },
+  ], "Kata umum di sekolah (kertas) atau penampilan (rambut).", ["vocab-umi", "vocab-mimi", "vocab-machi"]),
+  makeVocab("vocab-machi", "kota", "Kosakata Dasar Hiragana II", "hiragana", "machi", [
+    { char: "ま", romaji: "ma", kanaItemId: "hira-ma" },
+    { char: "ち", romaji: "chi", kanaItemId: "hira-chi" },
+  ], "Latih perbedaan bentuk ま dengan ほ.", ["vocab-kami", "vocab-kuchi", "vocab-mise"]),
+
+  // Baris Y (hira-u08)
+  makeVocab("vocab-fuyu", "musim dingin", "Kosakata Dasar Hiragana II", "hiragana", "fuyu", [
+    { char: "ふ", romaji: "fu", kanaItemId: "hira-fu" },
+    { char: "ゆ", romaji: "yu", kanaItemId: "hira-yu" },
+  ], "Lawan musim dari なつ (musim panas).", ["vocab-fune", "vocab-yume", "vocab-yuka"]),
+  makeVocab("vocab-yume", "mimpi", "Kosakata Dasar Hiragana II", "hiragana", "yume", [
+    { char: "ゆ", romaji: "yu", kanaItemId: "hira-yu" },
+    { char: "め", romaji: "me", kanaItemId: "hira-me" },
+  ], "Gabungan huruf melengkung ゆ dan め.", ["vocab-fuyu", "vocab-yuka", "vocab-me"]),
+  makeVocab("vocab-yasui", "murah", "Kosakata Dasar Hiragana II", "hiragana", "yasui", [
+    { char: "や", romaji: "ya", kanaItemId: "hira-ya" },
+    { char: "す", romaji: "su", kanaItemId: "hira-su" },
+    { char: "い", romaji: "i", kanaItemId: "hira-i" },
+  ], "Kata sifat-i penting saat berbelanja.", ["vocab-yasai", "vocab-yasumi", "vocab-yomu"]),
+  makeVocab("vocab-yomu", "membaca", "Kosakata Dasar Hiragana II", "hiragana", "yomu", [
+    { char: "よ", romaji: "yo", kanaItemId: "hira-yo" },
+    { char: "む", romaji: "mu", kanaItemId: "hira-mu" },
+  ], "Kata kerja dasar saat belajar membaca buku.", ["vocab-nomu", "vocab-yume", "vocab-yasui"]),
+  makeVocab("vocab-yuka", "lantai", "Kosakata Dasar Hiragana II", "hiragana", "yuka", [
+    { char: "ゆ", romaji: "yu", kanaItemId: "hira-yu" },
+    { char: "か", romaji: "ka", kanaItemId: "hira-ka" },
+  ], "Bagian dalam rumah bersama いえ (rumah) dan へや (kamar).", ["vocab-fuyu", "vocab-yume", "vocab-yama"]),
+
+  // Baris R (hira-u09)
+  makeVocab("vocab-haru", "musim semi", "Kosakata Dasar Hiragana II", "hiragana", "haru", [
+    { char: "は", romaji: "ha", kanaItemId: "hira-ha" },
+    { char: "る", romaji: "ru", kanaItemId: "hira-ru" },
+  ], "Musim bunga sakura; melengkapi 4 musim (はる・なつ・あき・ふゆ).", ["vocab-hana", "vocab-hiru", "vocab-yoru"]),
+  makeVocab("vocab-tori", "burung", "Kosakata Dasar Hiragana II", "hiragana", "tori", [
+    { char: "と", romaji: "to", kanaItemId: "hira-to" },
+    { char: "り", romaji: "ri", kanaItemId: "hira-ri" },
+  ], "Bandingkan huruf り dengan い agar tidak tertukar.", ["vocab-shiro", "vocab-kuro", "vocab-hito"]),
+  makeVocab("vocab-shiro", "putih", "Kosakata Dasar Hiragana II", "hiragana", "shiro", [
+    { char: "し", romaji: "shi", kanaItemId: "hira-shi" },
+    { char: "ろ", romaji: "ro", kanaItemId: "hira-ro" },
+  ], "Perhatikan ろ tidak memiliki simpul di ujung seperti る.", ["vocab-kuro", "vocab-sora", "vocab-tori"]),
+  makeVocab("vocab-kuro", "hitam", "Kosakata Dasar Hiragana II", "hiragana", "kuro", [
+    { char: "く", romaji: "ku", kanaItemId: "hira-ku" },
+    { char: "ろ", romaji: "ro", kanaItemId: "hira-ro" },
+  ], "Pasangan warna kontras dari しろ (putih).", ["vocab-shiro", "vocab-kuruma", "vocab-aka"]),
+  makeVocab("vocab-aruku", "berjalan kaki", "Kosakata Dasar Hiragana II", "hiragana", "aruku", [
+    { char: "あ", romaji: "a", kanaItemId: "hira-a" },
+    { char: "る", romaji: "ru", kanaItemId: "hira-ru" },
+    { char: "く", romaji: "ku", kanaItemId: "hira-ku" },
+  ], "Kata kerja dasar dari kombinasi あ・る・く.", ["vocab-haru", "vocab-kuro", "vocab-neru"]),
+
+  // =========================================================================
+  // Tambahan Salam & Ungkapan Sopan (vocab-h10 — +5 kata)
+  // =========================================================================
+  makeVocab("vocab-iie", "tidak / bukan", "Salam & Ungkapan Dasar", "hiragana", "iie", [
+    { char: "い", romaji: "i", kanaItemId: "hira-i" },
+    { char: "い", romaji: "i", kanaItemId: "hira-i" },
+    { char: "え", romaji: "e", kanaItemId: "hira-e" },
+  ], "Lawan kata dari はい (ya). Perhatikan dua い berurutan.", ["vocab-hai", "vocab-ie", "vocab-onegai"]),
+  makeVocab("vocab-onegai", "tolong / permohonan", "Salam & Ungkapan Dasar", "hiragana", "onegai", [
+    { char: "お", romaji: "o", kanaItemId: "hira-o" },
+    { char: "ね", romaji: "ne", kanaItemId: "hira-ne" },
+    { char: "が", romaji: "ga", kanaItemId: "hira-ga" },
+    { char: "い", romaji: "i", kanaItemId: "hira-i" },
+  ], "Bentuk sopannya おねがいします (mohon bantuannya / tolong).", ["vocab-gomennasai", "vocab-genki", "vocab-arigatou"]),
+  makeVocab("vocab-gomennasai", "maaf (lebih akrab)", "Salam & Ungkapan Dasar", "hiragana", "gomennasai", [
+    { char: "ご", romaji: "go", kanaItemId: "hira-go" },
+    { char: "め", romaji: "me", kanaItemId: "hira-me" },
+    { char: "ん", romaji: "n", kanaItemId: "hira-n" },
+    { char: "な", romaji: "na", kanaItemId: "hira-na" },
+    { char: "さ", romaji: "sa", kanaItemId: "hira-sa" },
+    { char: "い", romaji: "i", kanaItemId: "hira-i" },
+  ], "Biasanya digunakan kepada teman, keluarga, atau orang dekat.", ["vocab-sumimasen", "vocab-onegai", "vocab-sayounara"]),
+  makeVocab("vocab-genki", "sehat / bersemangat", "Salam & Ungkapan Dasar", "hiragana", "genki", [
+    { char: "げ", romaji: "ge", kanaItemId: "hira-ge" },
+    { char: "ん", romaji: "n", kanaItemId: "hira-n" },
+    { char: "き", romaji: "ki", kanaItemId: "hira-ki" },
+  ], "Sering muncul pada sapaan おげんきですか (apa kabar?).", ["vocab-onegai", "vocab-wakarimasu", "vocab-hai"]),
+  makeVocab("vocab-wakarimasu", "mengerti / paham", "Salam & Ungkapan Dasar", "hiragana", "wakarimasu", [
+    { char: "わ", romaji: "wa", kanaItemId: "hira-wa" },
+    { char: "か", romaji: "ka", kanaItemId: "hira-ka" },
+    { char: "り", romaji: "ri", kanaItemId: "hira-ri" },
+    { char: "ま", romaji: "ma", kanaItemId: "hira-ma" },
+    { char: "す", romaji: "su", kanaItemId: "hira-su" },
+  ], "Respons penting saat belajar atau menerima penjelasan.", ["vocab-genki", "vocab-sumimasen", "vocab-konnichiwa"]),
+
+  // =========================================================================
+  // Kosakata Dasar Katakana (vocab-k01..vocab-k05 — +25 kata bertahap)
+  // =========================================================================
+  // kata-u03
+  makeVocab("vocab-aisu", "es krim", "Kosakata Dasar Katakana", "katakana", "aisu", [
+    { char: "ア", romaji: "a", kanaItemId: "kata-a" },
+    { char: "イ", romaji: "i", kanaItemId: "kata-i" },
+    { char: "ス", romaji: "su", kanaItemId: "kata-su" },
+  ], "Bentuk pendek dari アイスクリーム yang sangat umum di Jepang.", ["vocab-ika", "vocab-kokoa", "vocab-akusesu"]),
+  makeVocab("vocab-ika", "cumi-cumi", "Kosakata Dasar Katakana", "katakana", "ika", [
+    { char: "イ", romaji: "i", kanaItemId: "kata-i" },
+    { char: "カ", romaji: "ka", kanaItemId: "kata-ka" },
+  ], "Kata dua huruf Katakana yang tajam dan mudah diingat.", ["vocab-aisu", "vocab-kiui", "vocab-kokoa"]),
+  makeVocab("vocab-kokoa", "cokelat panas (kakao)", "Kosakata Dasar Katakana", "katakana", "kokoa", [
+    { char: "コ", romaji: "ko", kanaItemId: "kata-ko" },
+    { char: "コ", romaji: "ko", kanaItemId: "kata-ko" },
+    { char: "ア", romaji: "a", kanaItemId: "kata-a" },
+  ], "Latih sudut siku tajam huruf コ secara berulang.", ["vocab-aisu", "vocab-ika", "vocab-koohii"]),
+  makeVocab("vocab-kiui", "buah kiwi", "Kosakata Dasar Katakana", "katakana", "kiui", [
+    { char: "キ", romaji: "ki", kanaItemId: "kata-ki" },
+    { char: "ウ", romaji: "u", kanaItemId: "kata-u" },
+    { char: "イ", romaji: "i", kanaItemId: "kata-i" },
+  ], "Latihan membaca キ, ウ, dan イ sekaligus.", ["vocab-aisu", "vocab-ika", "vocab-akusesu"]),
+  makeVocab("vocab-akusesu", "akses", "Kosakata Dasar Katakana", "katakana", "akusesu", [
+    { char: "ア", romaji: "a", kanaItemId: "kata-a" },
+    { char: "ク", romaji: "ku", kanaItemId: "kata-ku" },
+    { char: "セ", romaji: "se", kanaItemId: "kata-se" },
+    { char: "ス", romaji: "su", kanaItemId: "kata-su" },
+  ], "Sering dijumpai di situs web dan peta stasiun.", ["vocab-aisu", "vocab-kurasu", "vocab-kiui"]),
+
+  // kata-u05
+  makeVocab("vocab-tesuto", "ujian / tes", "Kosakata Dasar Katakana", "katakana", "tesuto", [
+    { char: "テ", romaji: "te", kanaItemId: "kata-te" },
+    { char: "ス", romaji: "su", kanaItemId: "kata-su" },
+    { char: "ト", romaji: "to", kanaItemId: "kata-to" },
+  ], "Kata serapan dari 'test' dengan vokal penutup 'u' dan 'o'.", ["vocab-tenisu", "vocab-takosu", "vocab-tomato"]),
+  makeVocab("vocab-tenisu", "tenis", "Kosakata Dasar Katakana", "katakana", "tenisu", [
+    { char: "テ", romaji: "te", kanaItemId: "kata-te" },
+    { char: "ニ", romaji: "ni", kanaItemId: "kata-ni" },
+    { char: "ス", romaji: "su", kanaItemId: "kata-su" },
+  ], "Bandingkan bentuk ニ (dua garis) dengan ミ (tiga garis).", ["vocab-tesuto", "vocab-nekutai", "vocab-takosu"]),
+  makeVocab("vocab-nekutai", "dasi", "Kosakata Dasar Katakana", "katakana", "nekutai", [
+    { char: "ネ", romaji: "ne", kanaItemId: "kata-ne" },
+    { char: "ク", romaji: "ku", kanaItemId: "kata-ku" },
+    { char: "タ", romaji: "ta", kanaItemId: "kata-ta" },
+    { char: "イ", romaji: "i", kanaItemId: "kata-i" },
+  ], "Berasal dari kata 'necktie'.", ["vocab-tenisu", "vocab-takosu", "vocab-tsuna"]),
+  makeVocab("vocab-takosu", "taco", "Kosakata Dasar Katakana", "katakana", "takosu", [
+    { char: "タ", romaji: "ta", kanaItemId: "kata-ta" },
+    { char: "コ", romaji: "ko", kanaItemId: "kata-ko" },
+    { char: "ス", romaji: "su", kanaItemId: "kata-su" },
+  ], "Latih perbedaan sudut ク dan タ.", ["vocab-tesuto", "vocab-tsuna", "vocab-kokoa"]),
+  makeVocab("vocab-tsuna", "tuna", "Kosakata Dasar Katakana", "katakana", "tsuna", [
+    { char: "ツ", romaji: "tsu", kanaItemId: "kata-tsu" },
+    { char: "ナ", romaji: "na", kanaItemId: "kata-na" },
+  ], "Perhatikan goresan ツ turun ke bawah, berbeda dengan シ.", ["vocab-takosu", "vocab-nekutai", "vocab-tenisu"]),
+
+  // kata-u07
+  makeVocab("vocab-tomato", "tomat", "Kosakata Dasar Katakana", "katakana", "tomato", [
+    { char: "ト", romaji: "to", kanaItemId: "kata-to" },
+    { char: "マ", romaji: "ma", kanaItemId: "kata-ma" },
+    { char: "ト", romaji: "to", kanaItemId: "kata-to" },
+  ], "Pola simetris ト・マ・ト yang sangat mudah dibaca.", ["vocab-memo", "vocab-masuku", "vocab-tesuto"]),
+  makeVocab("vocab-memo", "catatan singkat", "Kosakata Dasar Katakana", "katakana", "memo", [
+    { char: "メ", romaji: "me", kanaItemId: "kata-me" },
+    { char: "モ", romaji: "mo", kanaItemId: "kata-mo" },
+  ], "Berasal dari kata 'memo' — dua huruf ringkas.", ["vocab-tomato", "vocab-anime", "vocab-nooto"]),
+  makeVocab("vocab-masuku", "masker", "Kosakata Dasar Katakana", "katakana", "masuku", [
+    { char: "マ", romaji: "ma", kanaItemId: "kata-ma" },
+    { char: "ス", romaji: "su", kanaItemId: "kata-su" },
+    { char: "ク", romaji: "ku", kanaItemId: "kata-ku" },
+  ], "Sangat umum ditemui di apotek dan minimarket Jepang.", ["vocab-sumaho", "vocab-tomato", "vocab-tesuto"]),
+  makeVocab("vocab-sumaho", "ponsel pintar", "Kosakata Dasar Katakana", "katakana", "sumaho", [
+    { char: "ス", romaji: "su", kanaItemId: "kata-su" },
+    { char: "マ", romaji: "ma", kanaItemId: "kata-ma" },
+    { char: "ホ", romaji: "ho", kanaItemId: "kata-ho" },
+  ], "Singkatan sehari-hari dari スマートフォン (smartphone).", ["vocab-masuku", "vocab-anime", "vocab-pasokon"]),
+  makeVocab("vocab-anime", "anime", "Kosakata Dasar Katakana", "katakana", "anime", [
+    { char: "ア", romaji: "a", kanaItemId: "kata-a" },
+    { char: "ニ", romaji: "ni", kanaItemId: "kata-ni" },
+    { char: "メ", romaji: "me", kanaItemId: "kata-me" },
+  ], "Kata serapan dari 'animation' yang terkenal di seluruh dunia.", ["vocab-memo", "vocab-sumaho", "vocab-tomato"]),
+
+  // kata-u10
+  makeVocab("vocab-kurasu", "kelas", "Kosakata Dasar Katakana", "katakana", "kurasu", [
+    { char: "ク", romaji: "ku", kanaItemId: "kata-ku" },
+    { char: "ラ", romaji: "ra", kanaItemId: "kata-ra" },
+    { char: "ス", romaji: "su", kanaItemId: "kata-su" },
+  ], "Bandingkan huruf ク, ラ, dan ス agar tajam dan akurat.", ["vocab-taoru", "vocab-akusesu", "vocab-basu"]),
+  makeVocab("vocab-remon", "lemon", "Kosakata Dasar Katakana", "katakana", "remon", [
+    { char: "レ", romaji: "re", kanaItemId: "kata-re" },
+    { char: "モ", romaji: "mo", kanaItemId: "kata-mo" },
+    { char: "ン", romaji: "n", kanaItemId: "kata-n" },
+  ], "Latih goresan miring ke atas pada ン (n).", ["vocab-meron", "vocab-eakon", "vocab-memo"]),
+  makeVocab("vocab-meron", "melon", "Kosakata Dasar Katakana", "katakana", "meron", [
+    { char: "メ", romaji: "me", kanaItemId: "kata-me" },
+    { char: "ロ", romaji: "ro", kanaItemId: "kata-ro" },
+    { char: "ン", romaji: "n", kanaItemId: "kata-n" },
+  ], "Bandingkan ロ (kotak) dengan コ (terbuka di kiri).", ["vocab-remon", "vocab-eakon", "vocab-kokoa"]),
+  makeVocab("vocab-taoru", "handuk", "Kosakata Dasar Katakana", "katakana", "taoru", [
+    { char: "タ", romaji: "ta", kanaItemId: "kata-ta" },
+    { char: "オ", romaji: "o", kanaItemId: "kata-o" },
+    { char: "ル", romaji: "ru", kanaItemId: "kata-ru" },
+  ], "Berasal dari kata 'towel'.", ["vocab-kurasu", "vocab-hoteru", "vocab-takosu"]),
+  makeVocab("vocab-eakon", "pendingin ruangan (AC)", "Kosakata Dasar Katakana", "katakana", "eakon", [
+    { char: "エ", romaji: "e", kanaItemId: "kata-e" },
+    { char: "ア", romaji: "a", kanaItemId: "kata-a" },
+    { char: "コ", romaji: "ko", kanaItemId: "kata-ko" },
+    { char: "ン", romaji: "n", kanaItemId: "kata-n" },
+  ], "Singkatan dari 'air conditioner'.", ["vocab-remon", "vocab-meron", "vocab-kokoa"]),
+
+  // kata-u13
+  makeVocab("vocab-banana", "pisang", "Kosakata Dasar Katakana", "katakana", "banana", [
+    { char: "バ", romaji: "ba", kanaItemId: "kata-ba" },
+    { char: "ナ", romaji: "na", kanaItemId: "kata-na" },
+    { char: "ナ", romaji: "na", kanaItemId: "kata-na" },
+  ], "Latih dakuten バ diikuti dua ナ.", ["vocab-sarada", "vocab-basu", "vocab-pan"]),
+  makeVocab("vocab-terebi", "televisi", "Kosakata Dasar Katakana", "katakana", "terebi", [
+    { char: "テ", romaji: "te", kanaItemId: "kata-te" },
+    { char: "レ", romaji: "re", kanaItemId: "kata-re" },
+    { char: "ビ", romaji: "bi", kanaItemId: "kata-bi" },
+  ], "Latih dakuten ビ dengan tanda tenten.", ["vocab-tesuto", "vocab-pen", "vocab-konbini"]),
+  makeVocab("vocab-pen", "pulpen / pena", "Kosakata Dasar Katakana", "katakana", "pen", [
+    { char: "ペ", romaji: "pe", kanaItemId: "kata-pe" },
+    { char: "ン", romaji: "n", kanaItemId: "kata-n" },
+  ], "Handakuten ペ memakai lingkaran kecil (maru).", ["vocab-pan", "vocab-doa", "vocab-remon"]),
+  makeVocab("vocab-doa", "pintu", "Kosakata Dasar Katakana", "katakana", "doa", [
+    { char: "ド", romaji: "do", kanaItemId: "kata-do" },
+    { char: "ア", romaji: "a", kanaItemId: "kata-a" },
+  ], "Berasal dari kata 'door'.", ["vocab-pen", "vocab-sarada", "vocab-kokoa"]),
+  makeVocab("vocab-sarada", "salad", "Kosakata Dasar Katakana", "katakana", "sarada", [
+    { char: "サ", romaji: "sa", kanaItemId: "kata-sa" },
+    { char: "ラ", romaji: "ra", kanaItemId: "kata-ra" },
+    { char: "ダ", romaji: "da", kanaItemId: "kata-da" },
+  ], "Latih dakuten ダ bersama サ dan ラ.", ["vocab-banana", "vocab-doa", "vocab-kurasu"]),
 ];

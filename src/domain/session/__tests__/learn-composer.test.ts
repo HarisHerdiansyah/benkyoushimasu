@@ -20,7 +20,10 @@ describe("Learn Session Composer", () => {
     });
 
     expect(plan.recallExercises).toHaveLength(0);
-    expect(plan.newLearningExercises).toHaveLength(10);
+    expect(plan.newLearningExercises).toHaveLength(12);
+    expect(
+      plan.newLearningExercises.filter((ex) => ex.kind === "handwriting_exposure"),
+    ).toHaveLength(2);
     expect(plan.mixedPracticeExercises.length).toBeGreaterThan(0);
 
     const allowedIds = new Set(unit1.targetItemIds);
@@ -92,6 +95,10 @@ describe("Learn Session Composer", () => {
           expect(ex.expectedAnswer).not.toBe("(jeda)");
           continue;
         }
+        if (ex.kind === "handwriting_exposure") {
+          expect(ex.handwritingSlots?.length).toBeGreaterThan(0);
+          continue;
+        }
 
         expect(ex.options, `Opsi hilang pada ${ex.id}`).toBeDefined();
         expect(ex.options!.length, `Jumlah opsi bukan 4 pada ${ex.id}`).toBe(4);
@@ -139,7 +146,10 @@ describe("Learn Session Composer", () => {
     expect(plan1.materialId).toBe("katakana");
     expect(plan1.introItems.length).toBe(5);
     expect(plan1.recallExercises.length).toBe(0);
-    expect(plan1.newLearningExercises.length).toBe(10);
+    expect(plan1.newLearningExercises.length).toBe(12);
+    expect(
+      plan1.newLearningExercises.filter((ex) => ex.kind === "handwriting_exposure"),
+    ).toHaveLength(2);
 
     const kataU17 = KATAKANA_UNITS[16];
     const plan17 = composeLearnSession({
@@ -171,6 +181,11 @@ describe("Learn Session Composer", () => {
     expect(
       plan1.newLearningExercises.some((ex) => ex.kind === "listening_vocab"),
     ).toBe(true);
+    const vocabExposure = plan1.newLearningExercises.filter(
+      (ex) => ex.kind === "handwriting_exposure",
+    );
+    expect(vocabExposure).toHaveLength(1);
+    expect(vocabExposure[0].handwritingSlots?.length).toBeGreaterThanOrEqual(2);
     const readingDecoding = plan1.mixedPracticeExercises.filter(
       (ex) => ex.kind === "reading_decoding",
     );

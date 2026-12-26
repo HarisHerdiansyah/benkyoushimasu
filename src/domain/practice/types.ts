@@ -42,9 +42,34 @@ export interface HandwritingPracticeExercise {
   isReinforcement: boolean;
 }
 
+export interface WordHandwritingPracticeExercise {
+  id: string;
+  kind: "word_handwriting";
+  competency: "handwriting";
+  activityType:
+    | "handwriting_tracing"
+    | "handwriting_copying"
+    | "handwriting_free_recall";
+  mode: HandwritingMode;
+  itemId: string;
+  word: string;
+  romaji: string;
+  meaningId: string;
+  audioText: string;
+  audioPath: string;
+  slots: readonly {
+    char: string;
+    romaji: string;
+    noteId: string;
+    strokeData: KanaStrokeData;
+  }[];
+  isReinforcement: boolean;
+}
+
 export type PracticeExercise =
   | ChoiceOrTypingPracticeExercise
-  | HandwritingPracticeExercise;
+  | HandwritingPracticeExercise
+  | WordHandwritingPracticeExercise;
 
 export interface PracticeSessionConfig {
   ability: PracticeAbility;

@@ -1,6 +1,6 @@
 import { HIRAGANA_ITEMS } from "@/content/hiragana/items";
 import { KATAKANA_ITEMS } from "@/content/katakana/items";
-import { ALL_KANA_ITEMS } from "@/content/registry";
+import { ALL_KANA_ITEMS, getKanaById } from "@/content/registry";
 import { getKanaStrokeData } from "@/content/strokes";
 import type { KanaItem, VocabItem } from "@/content/types";
 import { VOCAB_ITEMS } from "@/content/vocabulary/items";
@@ -23,6 +23,7 @@ import type {
   PracticeExercise,
   PracticeSessionConfig,
   RecallStage,
+  WordHandwritingPracticeExercise,
 } from "./types";
 
 function mulberry32(seed: number): () => number {
@@ -624,6 +625,56 @@ function buildHandwritingExercise(
   };
 }
 
+function buildVocabHandwritingExercise(
+  id: string,
+  vocab: VocabItem,
+  mode: HandwritingMode,
+): WordHandwritingPracticeExercise | null {
+  const slots: {
+    char: string;
+    romaji: string;
+    noteId: string;
+    strokeData: ReturnType<typeof getKanaStrokeData> & object;
+  }[] = [];
+
+  for (const seg of vocab.segments) {
+    const strokeData = getKanaStrokeData(seg.char);
+    if (!strokeData) return null;
+    const kanaRef = getKanaById(seg.kanaItemId);
+    slots.push({
+      char: seg.char,
+      romaji: seg.romaji,
+      noteId: kanaRef?.noteId ?? vocab.noteId,
+      strokeData,
+    });
+  }
+
+  if (slots.length === 0) return null;
+
+  const activityType =
+    mode === "tracing"
+      ? "handwriting_tracing"
+      : mode === "copying"
+        ? "handwriting_copying"
+        : "handwriting_free_recall";
+
+  return {
+    id,
+    kind: "word_handwriting",
+    competency: "handwriting",
+    activityType,
+    mode,
+    itemId: vocab.id,
+    word: vocab.kana,
+    romaji: vocab.romaji,
+    meaningId: vocab.meaningId,
+    audioText: vocab.audioText,
+    audioPath: vocab.audioPath,
+    slots,
+    isReinforcement: false,
+  };
+}
+
 export interface ComposePracticeBatchParams {
   config: PracticeSessionConfig;
   competencySnapshots: readonly PriorCompetencySnapshot[];
@@ -676,7 +727,7 @@ export function composePracticeBatch({
     config.material === "vocabulary" ||
     (config.ability === "reading" && !config.itemId?.startsWith("hira-") && !config.itemId?.startsWith("kata-"));
 
-  if (useVocabPool && config.ability !== "handwriting") {
+  if (useVocabPool) {
     const targetVocabPool = resolveVocabPool(
       config,
       allVocabItems,
@@ -697,6 +748,7 @@ export function composePracticeBatch({
       );
     }
 
+    const vocabHwMode: HandwritingMode = config.handwritingMode ?? "copying";
     const exercises: PracticeExercise[] = [];
     selectedVocab.forEach((vocab, idx) => {
       const exId = `prac-b${batchIndex}-${idx + 1}-${vocab.id}`;
@@ -762,6 +814,14 @@ export function composePracticeBatch({
           });
         }
         return;
+      }
+
+      if (config.ability === "handwriting") {
+        const hw = buildVocabHandwritingExercise(exId, vocab, vocabHwMode);
+        if (hw) {
+          exercises.push(hw);
+          return;
+        }
       }
 
       if (config.ability === "reading") {

@@ -27,6 +27,8 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { HIRAGANA_ITEMS } from "@/content/hiragana/items";
+import { KATAKANA_ITEMS } from "@/content/katakana/items";
 import {
   getChaptersByMaterial,
   getKanaById,
@@ -35,6 +37,7 @@ import {
   getUnitsByMaterial,
   getVocabById,
 } from "@/content/registry";
+import { VOCAB_ITEMS } from "@/content/vocabulary/items";
 import type { MaterialId } from "@/content/types";
 import {
   evaluateCurrentUnitReadiness,
@@ -69,19 +72,19 @@ const MATERIAL_TAB_CONFIG: readonly {
     id: "hiragana",
     label: "Hiragana",
     heading: "Jalur Pembelajaran Hiragana",
-    summaryText: "4 chapter · 17 unit · 105 karakter",
+    summaryText: `${getChaptersByMaterial("hiragana").length} chapter · ${getUnitsByMaterial("hiragana").length} unit · ${HIRAGANA_ITEMS.length} karakter`,
   },
   {
     id: "katakana",
     label: "Katakana",
     heading: "Jalur Pembelajaran Katakana",
-    summaryText: "4 chapter · 17 unit · 106 karakter",
+    summaryText: `${getChaptersByMaterial("katakana").length} chapter · ${getUnitsByMaterial("katakana").length} unit · ${KATAKANA_ITEMS.length} karakter`,
   },
   {
     id: "vocabulary",
     label: "Kosakata",
     heading: "Jalur Pembelajaran Kosakata Pemula",
-    summaryText: "9 chapter · 18 unit · 90 kosakata",
+    summaryText: `${getChaptersByMaterial("vocabulary").length} chapter · ${getUnitsByMaterial("vocabulary").length} unit · ${VOCAB_ITEMS.length} kosakata`,
   },
 ];
 

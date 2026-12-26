@@ -1,3 +1,4 @@
+import type { KanaStrokeData } from "@/content/strokes";
 import type {
   KanaItem,
   MaterialId,
@@ -9,6 +10,13 @@ import type { RomajiStage } from "@/domain/mastery/checkpoint-evaluator";
 
 export type LearnSegment = "recall" | "new_learning" | "mixed_practice";
 
+export interface LearnHandwritingSlot {
+  char: string;
+  romaji: string;
+  noteId: string;
+  strokeData: KanaStrokeData;
+}
+
 export type ExerciseKind =
   | "visual_recognition"
   | "sound_recognition"
@@ -16,14 +24,16 @@ export type ExerciseKind =
   | "recall_typing"
   | "reading_meaning"
   | "reading_decoding"
-  | "listening_vocab";
+  | "listening_vocab"
+  | "handwriting_exposure";
 
 export type LearnCompetency =
   | "visual_recognition"
   | "sound_recognition"
   | "recall"
   | "reading"
-  | "listening";
+  | "listening"
+  | "handwriting";
 
 export interface ExerciseOption {
   id: string;
@@ -42,7 +52,8 @@ export interface LearnExercise {
     | "sound_recognition"
     | "recall"
     | "reading"
-    | "listening";
+    | "listening"
+    | "handwriting_tracing";
   itemId: string;
   itemType?: "kana" | "vocab";
   promptText: string;
@@ -50,6 +61,7 @@ export interface LearnExercise {
   promptRomaji?: string;
   promptMeaning?: string;
   promptSegments?: readonly VocabSegment[];
+  handwritingSlots?: readonly LearnHandwritingSlot[];
   audioText: string;
   audioPath: string;
   options?: ExerciseOption[];
@@ -95,7 +107,7 @@ export interface StagedEvidence {
   competency: LearnCompetency;
   activityType: string;
   isCorrect: boolean;
-  supportLevel: "none" | "hint" | "romaji";
+  supportLevel: "none" | "hint" | "romaji" | "tracing";
   expectedAnswer: string;
   givenAnswer: string;
   confusedWithItemId?: string | null;
