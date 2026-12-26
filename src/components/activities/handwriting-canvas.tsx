@@ -484,7 +484,7 @@ export function HandwritingCanvas({
           />
         </div>
 
-        <div className="flex w-full max-w-[320px] items-center justify-between text-xs text-muted-foreground">
+        <div className="flex w-full max-w-[320px] flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <span className="font-mono">
             Goresan: {strokeCount} / {strokeData.strokeCount}
           </span>
@@ -515,15 +515,20 @@ export function HandwritingCanvas({
 
       {/* Action / Evaluation Feedback */}
       {!evaluation ? (
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3 pt-1">
+          <div
+            className={cn(
+              "items-center gap-2 sm:flex sm:min-w-0 sm:flex-1",
+              onSkip ? "flex" : "hidden",
+            )}
+          >
             {onSkip ? (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={onSkip}
-                className="text-muted-foreground"
+                className="shrink-0 text-muted-foreground"
               >
                 {skipLabel}
               </Button>
@@ -536,7 +541,7 @@ export function HandwritingCanvas({
             type="button"
             onClick={handleEvaluate}
             disabled={strokeCount === 0}
-            className="ml-auto w-full sm:w-auto"
+            className="min-w-0 flex-1 shrink sm:flex-none sm:shrink-0"
           >
             Periksa Tulisan
           </Button>
