@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { LockButton } from "@/components/layout/lock-button";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { InstallAppPrompt } from "@/components/pwa/install-app-prompt";
 
 interface NavItem {
   href: string;
@@ -101,6 +102,7 @@ export function AppShell({ passcodeEnabled, children }: AppShellProps) {
             />
             <span>Panduan & FAQ</span>
           </Link>
+          <InstallAppPrompt variant="sidebar" />
           <ThemeToggle />
           {passcodeEnabled ? (
             <LockButton />
@@ -127,6 +129,7 @@ export function AppShell({ passcodeEnabled, children }: AppShellProps) {
             </span>
           </Link>
           <div className="flex items-center gap-1">
+            <InstallAppPrompt variant="compact" />
             <Link
               href="/panduan"
               aria-label="Panduan dan FAQ"
@@ -147,6 +150,7 @@ export function AppShell({ passcodeEnabled, children }: AppShellProps) {
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-24 sm:px-6 md:px-10 md:py-10 md:pb-12">
+          <InstallAppPrompt variant="banner" />
           {children}
         </main>
       </div>

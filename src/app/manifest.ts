@@ -6,6 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Benkyoushimasu",
     description:
       "Sistem pembelajaran bahasa Jepang personal untuk membaca, menulis, dan mendengarkan.",
+    id: "/",
+    scope: "/",
     start_url: "/belajar",
     display: "standalone",
     orientation: "portrait-primary",
