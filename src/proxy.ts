@@ -37,7 +37,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname === "/api/auth/unlock" || pathname === "/api/auth/lock") {
+  if (
+    pathname === "/api/auth/unlock" ||
+    pathname === "/api/auth/lock" ||
+    pathname.startsWith("/api/extension/")
+  ) {
     return NextResponse.next();
   }
 
